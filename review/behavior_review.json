@@ -1,0 +1,406 @@
+{
+ "meta": {
+  "reviewer_model": "gpt-6-luna",
+  "provider": "spacetime",
+  "base_url": "https://spacetimeai.cc/v1",
+  "wire_api": "responses",
+  "reasoning_effort": "medium",
+  "protocol": "two passes, each in a fresh stateless Responses API session (no previous_response_id, no main-agent context)",
+  "inputs": [
+   "full task video (mp4)",
+   "timestamped video frames: fixed interval every 5s + before/after each action cell",
+   "full action/decision log (cells.jsonl code/output/error/step; replies_log)",
+   "task definition + success criterion"
+  ],
+  "not_provided": [
+   "main execution agent self-summary",
+   "finish summary / conclusions"
+  ],
+  "event_categories": [
+   "empty_grasp",
+   "drop_or_slip",
+   "placement_or_insertion_failure",
+   "free_arm_irrelevant_motion",
+   "unplanned_handover",
+   "collision_or_unintended_contact",
+   "other_visible_failure"
+  ],
+  "counting_rules": "each independent physical event counts 1; continuous persistence not recounted; recurrence after recovery counts 1 again; only frame-evidenced events count; uncertain excluded from total"
+ },
+ "videos": {
+  "libero_spatial_t0": {
+   "video": "eval_libero/libero_spatial_t0_s0-20261216T020202/video.mp4",
+   "video_sha256": "c99255ca197a641ea0741061fda1b4df5abcc99204d1949c6a8299692af57de5",
+   "record_dir": "eval_libero/libero_spatial_t0_s0-20261216T020202",
+   "instruction": "Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+   "seed": 0,
+   "success": false,
+   "step": 208,
+   "step_limit": 220,
+   "turns": 27,
+   "process_summary": "机器人对目标黑碗进行了三次有视频和日志证据的独立空抓尝试，碗始终留在桌面上，未发生抓取、搬运或放置。",
+   "counts": {
+    "empty_grasp": 3,
+    "drop_or_slip": 0,
+    "placement_or_insertion_failure": 0,
+    "free_arm_irrelevant_motion": 0,
+    "unplanned_handover": 0,
+    "collision_or_unintended_contact": 0,
+    "other_visible_failure": 0
+   },
+   "total": 3,
+   "events": [
+    {
+     "category": "empty_grasp",
+     "timestamp_start_s": 49.3,
+     "timestamp_end_s": 51.3,
+     "frame_range": "F46..F47",
+     "evidence_frame_ids": [
+      "F46",
+      "F47"
+     ],
+     "log_evidence": "cell 20, steps 54->76: robot.gripper('close') returned 'closed fully (empty - unless it is something thin: check a picture)'; final state reported 'gripper closed fully (empty, or something thin)'.",
+     "description": "夹爪下降至目标黑碗位置并闭合，但视频中碗仍留在桌面上，夹爪未抓住目标，随后夹爪在空载状态下抬升。",
+     "evidence_frames": [
+      "frames/libero_spatial_t0/046_t049.3.jpg",
+      "frames/libero_spatial_t0/047_t051.3.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F46",
+       "t": 49.3,
+       "file": "frames/libero_spatial_t0/046_t049.3.jpg",
+       "roles": [
+        "cell20_before"
+       ]
+      },
+      {
+       "id": "F47",
+       "t": 51.3,
+       "file": "frames/libero_spatial_t0/047_t051.3.jpg",
+       "roles": [
+        "cell20_after"
+       ]
+      }
+     ]
+    },
+    {
+     "category": "empty_grasp",
+     "timestamp_start_s": 56.5,
+     "timestamp_end_s": 58.5,
+     "frame_range": "F53..F55",
+     "evidence_frame_ids": [
+      "F53",
+      "F54",
+      "F55"
+     ],
+     "log_evidence": "cell 23, steps 108->128: robot.gripper('close') followed by state 'gripper closed fully (empty, or something thin)'.",
+     "description": "夹爪再次下降到碗处并闭合，视频显示目标碗仍在桌面上，未被夹爪抓取，构成一次独立的再次空抓。",
+     "evidence_frames": [
+      "frames/libero_spatial_t0/053_t056.5.jpg",
+      "frames/libero_spatial_t0/054_t057.5.jpg",
+      "frames/libero_spatial_t0/055_t058.5.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F53",
+       "t": 56.5,
+       "file": "frames/libero_spatial_t0/053_t056.5.jpg",
+       "roles": [
+        "cell23_before"
+       ]
+      },
+      {
+       "id": "F54",
+       "t": 57.5,
+       "file": "frames/libero_spatial_t0/054_t057.5.jpg",
+       "roles": [
+        "fixed"
+       ]
+      },
+      {
+       "id": "F55",
+       "t": 58.5,
+       "file": "frames/libero_spatial_t0/055_t058.5.jpg",
+       "roles": [
+        "cell23_after"
+       ]
+      }
+     ]
+    },
+    {
+     "category": "empty_grasp",
+     "timestamp_start_s": 63.7,
+     "timestamp_end_s": 65.7,
+     "frame_range": "F61..F62",
+     "evidence_frame_ids": [
+      "F61",
+      "F62"
+     ],
+     "log_evidence": "cell 26, steps 162->208: robot.gripper('close') returned 'closed fully (empty - unless it is something thin: check a picture)'; final state reported 'gripper closed fully (empty, or something thin)'.",
+     "description": "夹爪第三次下降并闭合，视频显示目标碗依旧位于桌面且未被夹起，构成第三次独立空抓。",
+     "evidence_frames": [
+      "frames/libero_spatial_t0/061_t063.7.jpg",
+      "frames/libero_spatial_t0/062_t065.7.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F61",
+       "t": 63.7,
+       "file": "frames/libero_spatial_t0/061_t063.7.jpg",
+       "roles": [
+        "cell26_before"
+       ]
+      },
+      {
+       "id": "F62",
+       "t": 65.7,
+       "file": "frames/libero_spatial_t0/062_t065.7.jpg",
+       "roles": [
+        "cell26_after"
+       ]
+      }
+     ]
+    }
+   ],
+   "deleted_candidates": [],
+   "uncertain": [],
+   "pass1_event_count": 3
+  },
+  "libero_object_t0": {
+   "video": "eval_libero/libero_object_t0_s0-20261216T020303/video.mp4",
+   "video_sha256": "ac02ff9b26c132bb918c5d0bc91771967228cb544995462aa424dbff4cda4cd1",
+   "record_dir": "eval_libero/libero_object_t0_s0-20261216T020303",
+   "instruction": "Pick the alphabet soup and place it in the basket",
+   "seed": 0,
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 13,
+   "process_summary": "机械臂成功抓取汤罐并将其移动至篮筐上方，但在下降和释放前步数耗尽，放置未完成。",
+   "counts": {
+    "empty_grasp": 0,
+    "drop_or_slip": 0,
+    "placement_or_insertion_failure": 1,
+    "free_arm_irrelevant_motion": 0,
+    "unplanned_handover": 0,
+    "collision_or_unintended_contact": 0,
+    "other_visible_failure": 0
+   },
+   "total": 1,
+   "events": [
+    {
+     "category": "placement_or_insertion_failure",
+     "timestamp_start_s": 32.5,
+     "timestamp_end_s": 34.5,
+     "frame_range": "F29..F30",
+     "evidence_frame_ids": [
+      "F29",
+      "F30"
+     ],
+     "log_evidence": "cell 13: goto step_before=268, step_after=280; EpisodeOver: the step budget is used up (280 of 280); gripper open was not executed.",
+     "description": "汤罐在F29和F30中仍被夹爪夹持并停留在篮筐上方，未下降到放置位置且未释放；回合因步数耗尽结束，物体未完成放入篮筐。",
+     "evidence_frames": [
+      "frames/libero_object_t0/029_t032.5.jpg",
+      "frames/libero_object_t0/030_t034.5.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F29",
+       "t": 32.5,
+       "file": "frames/libero_object_t0/029_t032.5.jpg",
+       "roles": [
+        "fixed",
+        "cell13_before"
+       ]
+      },
+      {
+       "id": "F30",
+       "t": 34.5,
+       "file": "frames/libero_object_t0/030_t034.5.jpg",
+       "roles": [
+        "cell13_after"
+       ]
+      }
+     ]
+    }
+   ],
+   "deleted_candidates": [],
+   "uncertain": [],
+   "pass1_event_count": 1
+  },
+  "libero_goal_t0": {
+   "video": "eval_libero/libero_goal_t0_s0-20261216T020351/video.mp4",
+   "video_sha256": "595101b0d43cdc4eb889f3f42b5cf09b6a6cea72b19e98e8491725f670326a56",
+   "record_dir": "eval_libero/libero_goal_t0_s0-20261216T020351",
+   "instruction": "Open the middle layer of the drawer",
+   "seed": 0,
+   "success": false,
+   "step": 250,
+   "step_limit": 300,
+   "turns": 23,
+   "process_summary": "机械臂四次独立接近中层抽屉把手的尝试均在视频帧和日志中显示发生碰撞或非计划接触并被阻挡，任务最终失败。",
+   "counts": {
+    "empty_grasp": 0,
+    "drop_or_slip": 0,
+    "placement_or_insertion_failure": 0,
+    "free_arm_irrelevant_motion": 0,
+    "unplanned_handover": 0,
+    "collision_or_unintended_contact": 4,
+    "other_visible_failure": 0
+   },
+   "total": 4,
+   "events": [
+    {
+     "category": "collision_or_unintended_contact",
+     "timestamp_start_s": 25.3,
+     "timestamp_end_s": 27.3,
+     "frame_range": "F22..F23",
+     "evidence_frame_ids": [
+      "F22",
+      "F23"
+     ],
+     "log_evidence": "cell 10: Move: BLOCKED at (0.586, -0.078, 0.164); the arm pressed on something at full force and stopped, then pulled the hand 5 cm back.",
+     "description": "机械臂从侧面接近中层抽屉把手时与工作区物体或结构发生非计划接触并被阻挡，随后回撤。",
+     "evidence_frames": [
+      "frames/libero_goal_t0/022_t025.3.jpg",
+      "frames/libero_goal_t0/023_t027.3.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F22",
+       "t": 25.3,
+       "file": "frames/libero_goal_t0/022_t025.3.jpg",
+       "roles": [
+        "cell10_before"
+       ]
+      },
+      {
+       "id": "F23",
+       "t": 27.3,
+       "file": "frames/libero_goal_t0/023_t027.3.jpg",
+       "roles": [
+        "cell10_after"
+       ]
+      }
+     ]
+    },
+    {
+     "category": "collision_or_unintended_contact",
+     "timestamp_start_s": 34.9,
+     "timestamp_end_s": 36.9,
+     "frame_range": "F31..F32",
+     "evidence_frame_ids": [
+      "F31",
+      "F32"
+     ],
+     "log_evidence": "cell 14: Move: BLOCKED at (0.554, -0.078, 0.165); the arm pressed on something at full force and stopped, then pulled the hand 5 cm back.",
+     "description": "机械臂在恢复后再次直线接近中层把手时与工作区物体或结构发生碰撞并被阻挡，随后回撤。",
+     "evidence_frames": [
+      "frames/libero_goal_t0/031_t034.9.jpg",
+      "frames/libero_goal_t0/032_t036.9.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F31",
+       "t": 34.9,
+       "file": "frames/libero_goal_t0/031_t034.9.jpg",
+       "roles": [
+        "cell14_before"
+       ]
+      },
+      {
+       "id": "F32",
+       "t": 36.9,
+       "file": "frames/libero_goal_t0/032_t036.9.jpg",
+       "roles": [
+        "cell14_after"
+       ]
+      }
+     ]
+    },
+    {
+     "category": "collision_or_unintended_contact",
+     "timestamp_start_s": 42.1,
+     "timestamp_end_s": 44.1,
+     "frame_range": "F38..F40",
+     "evidence_frame_ids": [
+      "F38",
+      "F40"
+     ],
+     "log_evidence": "cell 17: Move: BLOCKED at (0.447, -0.069, 0.187); the hand stopped behind its plan and was pressing on something.",
+     "description": "机械臂从较高姿态接近目标区域时与工作区中的物体或结构发生非计划接触并停止。",
+     "evidence_frames": [
+      "frames/libero_goal_t0/038_t042.1.jpg",
+      "frames/libero_goal_t0/040_t044.1.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F38",
+       "t": 42.1,
+       "file": "frames/libero_goal_t0/038_t042.1.jpg",
+       "roles": [
+        "cell17_before"
+       ]
+      },
+      {
+       "id": "F40",
+       "t": 44.1,
+       "file": "frames/libero_goal_t0/040_t044.1.jpg",
+       "roles": [
+        "cell17_after"
+       ]
+      }
+     ]
+    },
+    {
+     "category": "collision_or_unintended_contact",
+     "timestamp_start_s": 56.5,
+     "timestamp_end_s": 58.5,
+     "frame_range": "F53..F55",
+     "evidence_frame_ids": [
+      "F53",
+      "F55"
+     ],
+     "log_evidence": "cell 23: Move: BLOCKED at (0.571, -0.065, 0.155); the arm pressed on something at full force and stopped, then pulled the hand 5 cm back.",
+     "description": "机械臂在再次调整路径后接近中层把手时与工作区物体或结构发生碰撞并被阻挡，随后回撤，未完成抓取或开抽屉。",
+     "evidence_frames": [
+      "frames/libero_goal_t0/053_t056.5.jpg",
+      "frames/libero_goal_t0/055_t058.5.jpg"
+     ],
+     "evidence_frames_resolved": [
+      {
+       "id": "F53",
+       "t": 56.5,
+       "file": "frames/libero_goal_t0/053_t056.5.jpg",
+       "roles": [
+        "cell23_before"
+       ]
+      },
+      {
+       "id": "F55",
+       "t": 58.5,
+       "file": "frames/libero_goal_t0/055_t058.5.jpg",
+       "roles": [
+        "cell23_after"
+       ]
+      }
+     ]
+    }
+   ],
+   "deleted_candidates": [],
+   "uncertain": [],
+   "pass1_event_count": 4
+  }
+ },
+ "totals": {
+  "empty_grasp": 3,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 1,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 4,
+  "other_visible_failure": 0,
+  "total": 8
+ }
+}

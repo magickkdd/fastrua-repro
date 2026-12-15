@@ -1,0 +1,148 @@
+{
+ "model": "Qwen4-35B-A3B (base, not Fast-RUA SFT/RL)",
+ "harness": "Fast-RUA rua_harness 1.5.0 (official, Mode B reuse existing service)",
+ "sam3": "sam3 0.1.4 + facebook/sam3 sam3.pt (sha256 9999e234...)",
+ "lib": "rpent-libero 0.2.0 / rpent-liberopro 0.2.0 (robosuite 1.5.2, mujoco 3.3.0)",
+ "seed": 0,
+ "tasks": {
+  "libero_spatial_t0": {
+   "record": "eval_libero/libero_spatial_t0_s0-20261216T020202",
+   "video": "eval_libero/libero_spatial_t0_s0-20261216T020202/video.mp4",
+   "instruction": "Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+   "success": false,
+   "step": 208,
+   "step_limit": 220,
+   "end": "finish",
+   "turns": 27,
+   "cells": 26,
+   "latency_seconds": {
+    "median": 1.35,
+    "p95": 2.08,
+    "min": 0.77,
+    "max": 2.24,
+    "n_rounds": 27
+   },
+   "tokens": {
+    "prompt": 359755,
+    "completion": 2408,
+    "cached": 352056
+   },
+   "robot_calls": {
+    "look": 6,
+    "find": 6,
+    "measure": 10,
+    "things": 5,
+    "state": 8,
+    "to_world": 5,
+    "image": 3,
+    "depth": 3,
+    "home": 1,
+    "camera": 9,
+    "goto": 9,
+    "gripper": 6
+   },
+   "pictures": {
+    "shown": 8,
+    "dropped": 0
+   },
+   "seconds": 44.5,
+   "failure_reason": "三次独立空抓（gripper 闭合为 empty），目标黑碗始终未被抓起，未发生搬运/放置；step 208/220 时模型调用 finish(status=no_budget)。"
+  },
+  "libero_object_t0": {
+   "record": "eval_libero/libero_object_t0_s0-20261216T020303",
+   "video": "eval_libero/libero_object_t0_s0-20261216T020303/video.mp4",
+   "instruction": "Pick the alphabet soup and place it in the basket",
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "end": "episode_over",
+   "turns": 13,
+   "cells": 13,
+   "latency_seconds": {
+    "median": 1.34,
+    "p95": 7.03,
+    "min": 0.85,
+    "max": 7.03,
+    "n_rounds": 13
+   },
+   "tokens": {
+    "prompt": 139873,
+    "completion": 1029,
+    "cached": 128301
+   },
+   "robot_calls": {
+    "look": 3,
+    "task": 1,
+    "find": 15,
+    "measure": 6,
+    "camera": 1,
+    "goto": 5,
+    "gripper": 1,
+    "state": 1
+   },
+   "pictures": {
+    "shown": 5,
+    "dropped": 0
+   },
+   "seconds": 29.4,
+   "failure_reason": "成功抓起 alphabet soup 并移向 basket，但下降/释放前步数耗尽（280/280，episode_over），未完成放入。"
+  },
+  "libero_goal_t0": {
+   "record": "eval_libero/libero_goal_t0_s0-20261216T020351",
+   "video": "eval_libero/libero_goal_t0_s0-20261216T020351/video.mp4",
+   "instruction": "Open the middle layer of the drawer",
+   "success": false,
+   "step": 250,
+   "step_limit": 300,
+   "end": "finish",
+   "turns": 23,
+   "cells": 23,
+   "latency_seconds": {
+    "median": 1.5,
+    "p95": 2.55,
+    "min": 0.84,
+    "max": 2.66,
+    "n_rounds": 23
+   },
+   "tokens": {
+    "prompt": 320542,
+    "completion": 2206,
+    "cached": 311414
+   },
+   "robot_calls": {
+    "look": 7,
+    "task": 1,
+    "find": 4,
+    "measure": 6,
+    "to_pixel": 3,
+    "goto": 33,
+    "state": 5
+   },
+   "pictures": {
+    "shown": 9,
+    "dropped": 0
+   },
+   "seconds": 41.4,
+   "failure_reason": "多次直线上前接近中层抽屉把手时被碰撞/肘部约束阻挡（Move BLOCKED），从未触及或打开抽屉；step 250/300 时模型调用 finish(status=stuck)。"
+  }
+ },
+ "overall": {
+  "n_tasks": 3,
+  "n_success": 0,
+  "success_rate": 0.0,
+  "turns_total": 63,
+  "latency_seconds": {
+   "median": 1.38,
+   "p95": 2.32,
+   "min": 0.77,
+   "max": 7.03,
+   "n_rounds": 63
+  },
+  "tokens_total": {
+   "prompt": 820170,
+   "completion": 5643,
+   "cached": 791771
+  },
+  "behavior_review_total_events": 8
+ }
+}
