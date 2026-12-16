@@ -1,5 +1,19 @@
 # fastrua-repro — 基础 Qwen4-35B-A3B + Fast-RUA Harness · LIBERO 复现
 
+## 数据与产物
+
+- Hugging Face Dataset（正式）：https://huggingface.co/datasets/A2bao/fastrua-repro-artifacts
+- Hugging Face Dataset（镜像）：https://hf-mirror.com/datasets/A2bao/fastrua-repro-artifacts
+
+**分工**：GitHub 仓库保存代码、配置、复现步骤、结果摘要、行为审查报告与 demo 视频；Hugging Face Dataset 保存完整运行轨迹、原始日志、相机/证据帧、workspace、完整评测产物及审查原始数据。
+
+目录说明：本仓库根目录是基础 Qwen4 的三任务复现；`trained-27b-rl-int4/` 是基础 Qwen4 vs Fast-RUA-27B-RL 4-bit 的 10 任务扩展评测（含量化/部署脚本、逐任务结果、部分行为审查、demo 视频与实时运行命令）。HF Dataset 的对应子目录为 `trained-27b-rl-int4/`（27B 完整 run、deploy、scripts、configs）与 `expanded_eval/`（基础完整 run、全部 20 任务视频、结果表、部分行为审查、日志、关键帧）。
+
+从 GitHub 结果跳转到 HF：本仓库 `results/results_table.md`、`results/results_summary.json`、`review/behavior_review.md` 对应 HF Dataset 的 `results/`、`review/`；扩展评测 `trained-27b-rl-int4/results/summary_report.md` 对应 HF Dataset 的 `trained-27b-rl-int4/expanded_eval/results/summary_report.md`（https://huggingface.co/datasets/A2bao/fastrua-repro-artifacts/blob/main/trained-27b-rl-int4/expanded_eval/results/summary_report.md），完整视频见 https://huggingface.co/datasets/A2bao/fastrua-repro-artifacts/tree/main/trained-27b-rl-int4/expanded_eval/videos 。
+
+---
+
+
 复现「基础 Qwen4-35B-A3B + Fast-RUA 官方 3D 感知/控制 Harness + 本地实时闭环」：
 复用本地已有 `Qwen4-35B-A3B`（非 `Fast-RUA-Qwen4-35B-A3B-SFT`，未替换/重启模型服务，未做 SFT/RL 训练），
 使用 Fast-RUA 官方 `rua_harness` 1.5.0 与 `examples/eval/eval_libero.sh` 的「复用已有服务」模式（Mode B），
