@@ -1,0 +1,17 @@
+{
+ "video": "libero_object_t0_seed=0",
+ "verified_events": [],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 0,
+ "process_summary": "独立复核视频帧 F00-F07：未发现有帧证据支持的抓空、掉落或滑脱、放置失败、无关手臂运动、不必要交接、碰撞或其他可见失败。F04显示夹爪持有目标，F05-F07显示目标被移至篮筐并完成放置；日志记录第153步环境报告成功。"
+}

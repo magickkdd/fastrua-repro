@@ -1,0 +1,17 @@
+{
+ "video": "libero_object_t2 seed=0",
+ "verified_events": [],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 0,
+ "process_summary": "独立复核未发现有视频帧证据支持失败事件。F04显示夹爪接近目标，F05显示目标被夹持并搬运，F06显示目标移至篮筐上方，F07显示完成放置且日志报告环境成功（step 145）。未见空抓、掉落/滑脱、放置失败、无关手臂运动、错误交接或碰撞。"
+}

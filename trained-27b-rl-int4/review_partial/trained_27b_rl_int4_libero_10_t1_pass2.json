@@ -1,0 +1,39 @@
+{
+ "video": "libero_10_t1 seed=0",
+ "verified_events": [
+  {
+   "category": "collision_or_unintended_contact",
+   "timestamp_start_s": 39.3,
+   "timestamp_end_s": 39.3,
+   "frame_range": "F05..F05",
+   "evidence_frame_ids": [
+    "F05"
+   ],
+   "log_evidence": "cell 15, step 307-330: Move BLOCKED at (0.529, 0.264, 0.124), 59 mm short of the target; the hand was pressing on something.",
+   "description": "已抓取物体向篮子内放置时，夹爪或机械臂下行接触并顶住篮子或其边缘，动作被阻挡；随后抬高并重新接近完成恢复。该连续接触事件计数1次。"
+  }
+ ],
+ "deleted_candidates": [],
+ "uncertain": [
+  {
+   "category": "drop_or_slip",
+   "timestamp_start_s": null,
+   "timestamp_end_s": null,
+   "frame_range": "",
+   "evidence_frame_ids": [],
+   "log_evidence": "cell 10, step 139-179: the fingers closed fully: what they held slipped out.",
+   "description": "日志提示抓取物曾滑脱，但提供的视频帧中没有足够证据确认滑脱过程或明确对应时刻，因此不计入。"
+  }
+ ],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 1,
+  "other_visible_failure": 0
+ },
+ "total": 1,
+ "process_summary": "独立复核8个视频帧，仅F05同时显示放置阶段的阻挡状态并有日志明确说明手部正在顶压物体，确认1次碰撞或非计划接触。日志中的抓取物滑脱缺乏帧证据，列为uncertain且不计数；未发现其他有帧证据的失败事件。"
+}

@@ -1,0 +1,40 @@
+{
+ "video": "libero_spatial_t1 seed=0",
+ "verified_events": [
+  {
+   "category": "other_visible_failure",
+   "timestamp_start_s": 89.7,
+   "timestamp_end_s": 89.7,
+   "frame_range": "F06..F06",
+   "evidence_frame_ids": [
+    "F06"
+   ],
+   "log_evidence": "cell 36 因代码语法错误未执行，日志明确记录：SyntaxError: invalid syntax；随后任务未执行有效抓取动作。",
+   "description": "执行过程中提交了包含非法语法的运动代码，导致该单元未执行并浪费剩余执行机会。"
+  },
+  {
+   "category": "other_visible_failure",
+   "timestamp_start_s": 92.1,
+   "timestamp_end_s": 92.1,
+   "frame_range": "F07..F07",
+   "evidence_frame_ids": [
+    "F07"
+   ],
+   "log_evidence": "客观运行字段显示 success=false、step=220、step_limit=220、end=episode_over；cell 38 日志明确记录：EpisodeOver: the step budget is used up (220 of 220)。",
+   "description": "步数预算耗尽时，目标黑碗仍未被抓取或放置到盘子上，任务以失败状态结束。"
+  }
+ ],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 2
+ },
+ "total": 2,
+ "process_summary": "帧证据显示任务期间未发生夹爪闭合抓空、抓取后掉落、放置失败、交接或碰撞等物理事件。F06明确显示语法错误，F07显示步数达到上限且任务失败；两者为不同的可见执行失败，分别计数一次。"
+}

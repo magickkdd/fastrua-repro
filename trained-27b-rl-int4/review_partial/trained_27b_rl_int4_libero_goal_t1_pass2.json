@@ -1,0 +1,36 @@
+{
+ "video": "libero_goal_t1 seed=0",
+ "verified_events": [
+  {
+   "category": "drop_or_slip",
+   "timestamp_start_s": 10.9,
+   "timestamp_end_s": 13.3,
+   "frame_range": "F04..F05",
+   "evidence_frame_ids": [
+    "F04",
+    "F05"
+   ],
+   "log_evidence": "cell 4（step 77→108）输出：\"the fingers closed fully: what they held slipped out - look where it went\"；cell 5 状态显示 gripper closed fully（empty, or something thin），并重新测得 bowl 位于 (0.417, 0.185, 0.130)。",
+   "description": "碗在机械臂携带并移动至炉子附近的过程中从闭合夹爪中滑脱；随后在炉子附近重新发现碗并执行恢复操作。"
+  }
+ ],
+ "deleted_candidates": [
+  {
+   "category": "placement_or_insertion_failure",
+   "frame_range": "F05..F07",
+   "reason": "未见独立的放置或插入尝试失败；可确认的物理失败是运输过程中的碗滑脱，后续重新抓取并成功放置属于恢复操作，不重复计为独立放置失败事件。"
+  }
+ ],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 1,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 1,
+ "process_summary": "帧 F04-F05 及对应日志共同确认 1 次碗在移动过程中滑脱。F07 显示任务最终成功，但没有独立且有帧证据的放置失败事件，因此不另计。"
+}

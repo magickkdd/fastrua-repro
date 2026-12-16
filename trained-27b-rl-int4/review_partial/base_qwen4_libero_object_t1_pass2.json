@@ -1,0 +1,30 @@
+{
+ "video": "libero_object_t1 seed=0",
+ "verified_events": [
+  {
+   "category": "placement_or_insertion_failure",
+   "timestamp_start_s": 130.5,
+   "timestamp_end_s": 132.9,
+   "frame_range": "F06..F07",
+   "evidence_frame_ids": [
+    "F06",
+    "F07"
+   ],
+   "log_evidence": "cell 54: robot.goto((0.52,0.06,0.25), pitch=90, yaw=0) followed by robot.gripper('open'); cell 55 attempted descent but ended with EpisodeOver at step 280; objective success=false.",
+   "description": "The cream cheese is visibly still held above the workspace in F06. The gripper opens at an elevated pose before reaching the basket, and in F07 the object is not visibly inside the basket. The subsequent descent/placement attempt is terminated by the step limit, so the placement fails."
+  }
+ ],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 1,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 1,
+ "process_summary": "The robot successfully grasps and holds the cream cheese, as shown by the holding state and F06. It then opens the gripper above an unverified basket location without completing the placement; the episode ends at step 280 with success=false."
+}

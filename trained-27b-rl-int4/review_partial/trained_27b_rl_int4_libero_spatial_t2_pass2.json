@@ -1,0 +1,30 @@
+{
+ "video": "libero_spatial_t2 seed=0",
+ "verified_events": [
+  {
+   "category": "drop_or_slip",
+   "timestamp_start_s": 12.9,
+   "timestamp_end_s": 15.3,
+   "frame_range": "F04..F05",
+   "evidence_frame_ids": [
+    "F04",
+    "F05"
+   ],
+   "log_evidence": "cell 5: \"the fingers closed fully: what they held slipped out - look where it went\"; cell 4 notes the held object changed position in the gripper during lifting.",
+   "description": "黑色碗在夹爪夹持并移动至盘子上方的过程中发生滑脱。F04显示夹爪闭合并持有目标，F05显示到达盘子位置后夹爪已失去目标；日志明确记录物体从夹爪中滑出。该连续滑脱事件计数1次。"
+  }
+ ],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 1,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 1,
+ "process_summary": "独立复核确认1次有帧证据的物体滑脱事件，发生于F04至F05。后续任务成功，但成功不抵消此前已发生的滑脱。未发现其他类别具有充分帧证据的独立失败事件。"
+}

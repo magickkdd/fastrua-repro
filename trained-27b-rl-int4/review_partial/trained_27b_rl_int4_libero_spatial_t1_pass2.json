@@ -1,0 +1,30 @@
+{
+ "video": "libero_spatial_t1 seed=0",
+ "verified_events": [
+  {
+   "category": "drop_or_slip",
+   "timestamp_start_s": 10.9,
+   "timestamp_end_s": 13.3,
+   "frame_range": "F04..F05",
+   "evidence_frame_ids": [
+    "F04",
+    "F05"
+   ],
+   "log_evidence": "cell 4, step 90→135：note: the fingers closed fully: what they held slipped out - look where it went；cell 5 显示 gripper closed fully (empty, or something thin)。",
+   "description": "夹爪携带黑碗移动至盘子位置的过程中，黑碗从夹爪中滑脱；后续动作完成恢复并最终成功放置。该连续滑脱事件计数1次。"
+  }
+ ],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 1,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 1,
+ "process_summary": "候选事件经F04、F05帧及步骤日志交叉核实，有明确证据，保留1次drop_or_slip；未发现其他有帧证据且应单独计数的失败事件。"
+}

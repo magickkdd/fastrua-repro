@@ -1,0 +1,51 @@
+{
+ "video": "libero_spatial_t2 seed=0",
+ "verified_events": [
+  {
+   "category": "empty_grasp",
+   "timestamp_start_s": 41.7,
+   "timestamp_end_s": 41.7,
+   "frame_range": "F04..F04",
+   "evidence_frame_ids": [
+    "F04"
+   ],
+   "log_evidence": "cell 16，step 91：robot.gripper('close')；状态显示“gripper closed fully (empty, or something thin)”；回复日志 turn 18 明确记录夹爪在空碗内闭合且抓取失败。",
+   "description": "夹爪在第一次目标碗位置闭合，但未抓住碗，形成一次空抓事件。"
+  },
+  {
+   "category": "empty_grasp",
+   "timestamp_start_s": 58.5,
+   "timestamp_end_s": 58.5,
+   "frame_range": "F05..F05",
+   "evidence_frame_ids": [
+    "F05"
+   ],
+   "log_evidence": "cell 22，step 175：robot.gripper('close')；状态显示“gripper closed fully (empty, or something thin)”。随后 cell 23 和 cell 24 在夹爪保持闭合状态下继续调整位置，但未出现成功抓取或释放后重新开始的独立事件。",
+   "description": "重新对位后夹爪再次闭合，仍未抓到目标碗；这是第二次独立空抓事件。"
+  }
+ ],
+ "deleted_candidates": [
+  {
+   "category": "empty_grasp",
+   "timestamp_start_s": 60.9,
+   "timestamp_end_s": 60.9,
+   "frame_range": "F06..F06",
+   "evidence_frame_ids": [
+    "F06"
+   ],
+   "reason": "删除：与 F05 后的同一连续闭合夹爪和微调过程属于同一空抓事件，未发生释放、成功抓取或恢复后再次失败，不重复计数。"
+  }
+ ],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 2,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 2,
+ "process_summary": "独立帧证据确认两次空抓：F04 和 F05。F06 显示的是 F05 后同一连续失败抓取过程，不重复计数。未见有帧证据支持掉落、放置失败、碰撞、交接或非工作臂无关运动。"
+}

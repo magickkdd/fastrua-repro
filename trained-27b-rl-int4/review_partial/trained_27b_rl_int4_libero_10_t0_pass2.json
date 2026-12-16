@@ -1,0 +1,41 @@
+{
+ "video": "libero_10_t0 seed=0",
+ "verified_events": [
+  {
+   "category": "collision_or_unintended_contact",
+   "timestamp_start_s": 28.0,
+   "timestamp_end_s": 29.7,
+   "frame_range": "F05..F06",
+   "evidence_frame_ids": [
+    "F06"
+   ],
+   "log_evidence": "cell 11: Move: BLOCKED; hand stopped behind plan and is pressing on something; gap between fingers changed from 6.2 to 6.7 cm, indicating the held object turned or slid and may have hit something.",
+   "description": "携带第二个罐体向篮筐内下降时，机械臂在接近篮筐位置被阻挡并持续压到物体或篮筐，夹爪间距同时变化，构成一次非计划接触事件。"
+  },
+  {
+   "category": "placement_or_insertion_failure",
+   "timestamp_start_s": 28.0,
+   "timestamp_end_s": 32.1,
+   "frame_range": "F05..F07",
+   "evidence_frame_ids": [
+    "F06",
+    "F07"
+   ],
+   "log_evidence": "cell 11 的下降动作返回 BLOCKED，未到达计划位置；cell 12 随后在较高位置执行 gripper open，之后环境报告 SUCCESS。",
+   "description": "第二个罐体首次下降放置未能到达计划位置并被阻挡；随后在较高位置打开夹爪完成恢复。该放置失败即使最终恢复成功仍计数一次。"
+  }
+ ],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 1,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 1,
+  "other_visible_failure": 0
+ },
+ "total": 2,
+ "process_summary": "独立复核保留2个有帧证据的事件：一次下降放置过程中的非计划接触，以及同一过程中首次放置被阻挡的失败。二者虽时间重叠但属于不同物理行为，不重复计数。未发现有充分帧证据支持抓空、掉落、无关运动、交接或其他失败。任务最终成功。"
+}

@@ -1,0 +1,421 @@
+{
+ "status": "partial",
+ "note": "按用户指示于 2026-12-16 停止行为审查；仅保留已完成两遍审查的结果，未审查任务无结论、不补做/不重审。27B 全部 10 任务完成；基础完成 5 任务（spatial_t1/t2, object_t1/t2, goal_t1），其余 5 任务未审查。",
+ "reviewer": {
+  "model": "gpt-6-luna",
+  "provider": "spacetime",
+  "wire_api": "responses",
+  "effort": "medium",
+  "protocol": "two fresh stateless sessions per task (pass1 candidate events, pass2 frame-evidence verification)"
+ },
+ "models": {
+  "base_qwen4": {
+   "label": "基础 Qwen4-35B-A3B (llama-server)",
+   "per_task": {
+    "libero_spatial_t0": {
+     "status": "not_reviewed"
+    },
+    "libero_spatial_t1": {
+     "status": "reviewed",
+     "total": 2,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 2
+     },
+     "process_summary": "帧证据显示任务期间未发生夹爪闭合抓空、抓取后掉落、放置失败、交接或碰撞等物理事件。F06明确显示语法错误，F07显示步数达到上限且任务失败；两者为不同的可见执行失败，分别计数一次。",
+     "events": [
+      {
+       "category": "other_visible_failure",
+       "timestamp_start_s": 89.7,
+       "timestamp_end_s": 89.7,
+       "frame_range": "F06..F06",
+       "evidence_frame_ids": [
+        "F06"
+       ],
+       "log_evidence": "cell 36 因代码语法错误未执行，日志明确记录：SyntaxError: invalid syntax；随后任务未执行有效抓取动作。",
+       "description": "执行过程中提交了包含非法语法的运动代码，导致该单元未执行并浪费剩余执行机会。"
+      },
+      {
+       "category": "other_visible_failure",
+       "timestamp_start_s": 92.1,
+       "timestamp_end_s": 92.1,
+       "frame_range": "F07..F07",
+       "evidence_frame_ids": [
+        "F07"
+       ],
+       "log_evidence": "客观运行字段显示 success=false、step=220、step_limit=220、end=episode_over；cell 38 日志明确记录：EpisodeOver: the step budget is used up (220 of 220)。",
+       "description": "步数预算耗尽时，目标黑碗仍未被抓取或放置到盘子上，任务以失败状态结束。"
+      }
+     ]
+    },
+    "libero_spatial_t2": {
+     "status": "reviewed",
+     "total": 2,
+     "counts": {
+      "empty_grasp": 2,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立帧证据确认两次空抓：F04 和 F05。F06 显示的是 F05 后同一连续失败抓取过程，不重复计数。未见有帧证据支持掉落、放置失败、碰撞、交接或非工作臂无关运动。",
+     "events": [
+      {
+       "category": "empty_grasp",
+       "timestamp_start_s": 41.7,
+       "timestamp_end_s": 41.7,
+       "frame_range": "F04..F04",
+       "evidence_frame_ids": [
+        "F04"
+       ],
+       "log_evidence": "cell 16，step 91：robot.gripper('close')；状态显示“gripper closed fully (empty, or something thin)”；回复日志 turn 18 明确记录夹爪在空碗内闭合且抓取失败。",
+       "description": "夹爪在第一次目标碗位置闭合，但未抓住碗，形成一次空抓事件。"
+      },
+      {
+       "category": "empty_grasp",
+       "timestamp_start_s": 58.5,
+       "timestamp_end_s": 58.5,
+       "frame_range": "F05..F05",
+       "evidence_frame_ids": [
+        "F05"
+       ],
+       "log_evidence": "cell 22，step 175：robot.gripper('close')；状态显示“gripper closed fully (empty, or something thin)”。随后 cell 23 和 cell 24 在夹爪保持闭合状态下继续调整位置，但未出现成功抓取或释放后重新开始的独立事件。",
+       "description": "重新对位后夹爪再次闭合，仍未抓到目标碗；这是第二次独立空抓事件。"
+      }
+     ]
+    },
+    "libero_object_t0": {
+     "status": "not_reviewed"
+    },
+    "libero_object_t1": {
+     "status": "reviewed",
+     "total": 1,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 1,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "The robot successfully grasps and holds the cream cheese, as shown by the holding state and F06. It then opens the gripper above an unverified basket location without completing the placement; the episode ends at step 280 with success=false.",
+     "events": [
+      {
+       "category": "placement_or_insertion_failure",
+       "timestamp_start_s": 130.5,
+       "timestamp_end_s": 132.9,
+       "frame_range": "F06..F07",
+       "evidence_frame_ids": [
+        "F06",
+        "F07"
+       ],
+       "log_evidence": "cell 54: robot.goto((0.52,0.06,0.25), pitch=90, yaw=0) followed by robot.gripper('open'); cell 55 attempted descent but ended with EpisodeOver at step 280; objective success=false.",
+       "description": "The cream cheese is visibly still held above the workspace in F06. The gripper opens at an elevated pose before reaching the basket, and in F07 the object is not visibly inside the basket. The subsequent descent/placement attempt is terminated by the step limit, so the placement fails."
+      }
+     ]
+    },
+    "libero_object_t2": {
+     "status": "reviewed",
+     "total": 1,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 1,
+      "other_visible_failure": 0
+     },
+     "process_summary": "帧证据确认瓶子被成功抓取，并在下降至篮筐时发生被阻挡的接触事件。释放后没有足够帧证据证明瓶子掉落或放置失败，因此不计 placement_or_insertion_failure。",
+     "events": [
+      {
+       "category": "collision_or_unintended_contact",
+       "timestamp_start_s": 44.1,
+       "timestamp_end_s": 48.9,
+       "frame_range": "F04..F05",
+       "evidence_frame_ids": [
+        "F05"
+       ],
+       "log_evidence": "cell 17: robot.goto((0.64, 0.25, 0.20), ...) 输出“Move: BLOCKED ... it is pressing on something”；cell 18 状态显示手臂仍抓持瓶子并停止在篮筐附近。",
+       "description": "机械臂携带瓶子下降至篮筐时发生阻挡并压触篮筐或其边缘，运动未能到达计划位置。该连续接触事件计数1次。"
+      }
+     ]
+    },
+    "libero_goal_t0": {
+     "status": "not_reviewed"
+    },
+    "libero_goal_t1": {
+     "status": "reviewed",
+     "total": 1,
+     "counts": {
+      "empty_grasp": 1,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "视频帧F02-F03及对应日志共同确认发生1次空抓。后续抓取疑似成功且未见掉落，但最终放置动作在步数上限处被EpisodeOver截断，没有足够帧证据确认放置失败，因此不计入placement_or_insertion_failure。",
+     "events": [
+      {
+       "category": "empty_grasp",
+       "timestamp_start_s": 60.9,
+       "timestamp_end_s": 63.3,
+       "frame_range": "F02..F03",
+       "evidence_frame_ids": [
+        "F03"
+       ],
+       "log_evidence": "cell 25, steps 67-130: robot descended to the bowl and executed robot.gripper('close'); output states 'closed fully (empty - unless it is something thin: check a picture)' and arm state says 'gripper closed fully (empty, or something thin)'.",
+       "description": "夹爪在碗所在位置闭合但未抓住目标，随后打开夹爪并重新调整抓取；F03显示闭合后的夹爪状态，日志明确报告为空抓。"
+      }
+     ]
+    },
+    "libero_10_t0": {
+     "status": "not_reviewed"
+    },
+    "libero_10_t1": {
+     "status": "not_reviewed"
+    }
+   }
+  },
+  "trained_27b_rl_int4": {
+   "label": "Fast-RUA-27B-RL 4-bit (vLLM)",
+   "per_task": {
+    "libero_spatial_t0": {
+     "status": "reviewed",
+     "total": 0,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核8帧视频。候选滑脱事件仅有F07单帧及日志提示，缺少连续帧中的明确物体滑落、脱离夹爪或掉落证据，故不计数并列为uncertain。未发现其他具有充分帧证据的失败事件；任务最终成功。",
+     "events": []
+    },
+    "libero_spatial_t1": {
+     "status": "reviewed",
+     "total": 1,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 1,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "候选事件经F04、F05帧及步骤日志交叉核实，有明确证据，保留1次drop_or_slip；未发现其他有帧证据且应单独计数的失败事件。",
+     "events": [
+      {
+       "category": "drop_or_slip",
+       "timestamp_start_s": 10.9,
+       "timestamp_end_s": 13.3,
+       "frame_range": "F04..F05",
+       "evidence_frame_ids": [
+        "F04",
+        "F05"
+       ],
+       "log_evidence": "cell 4, step 90→135：note: the fingers closed fully: what they held slipped out - look where it went；cell 5 显示 gripper closed fully (empty, or something thin)。",
+       "description": "夹爪携带黑碗移动至盘子位置的过程中，黑碗从夹爪中滑脱；后续动作完成恢复并最终成功放置。该连续滑脱事件计数1次。"
+      }
+     ]
+    },
+    "libero_spatial_t2": {
+     "status": "reviewed",
+     "total": 1,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 1,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核确认1次有帧证据的物体滑脱事件，发生于F04至F05。后续任务成功，但成功不抵消此前已发生的滑脱。未发现其他类别具有充分帧证据的独立失败事件。",
+     "events": [
+      {
+       "category": "drop_or_slip",
+       "timestamp_start_s": 12.9,
+       "timestamp_end_s": 15.3,
+       "frame_range": "F04..F05",
+       "evidence_frame_ids": [
+        "F04",
+        "F05"
+       ],
+       "log_evidence": "cell 5: \"the fingers closed fully: what they held slipped out - look where it went\"; cell 4 notes the held object changed position in the gripper during lifting.",
+       "description": "黑色碗在夹爪夹持并移动至盘子上方的过程中发生滑脱。F04显示夹爪闭合并持有目标，F05显示到达盘子位置后夹爪已失去目标；日志明确记录物体从夹爪中滑出。该连续滑脱事件计数1次。"
+      }
+     ]
+    },
+    "libero_object_t0": {
+     "status": "reviewed",
+     "total": 0,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核视频帧 F00-F07：未发现有帧证据支持的抓空、掉落或滑脱、放置失败、无关手臂运动、不必要交接、碰撞或其他可见失败。F04显示夹爪持有目标，F05-F07显示目标被移至篮筐并完成放置；日志记录第153步环境报告成功。",
+     "events": []
+    },
+    "libero_object_t1": {
+     "status": "reviewed",
+     "total": 0,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核视频帧 F00-F07：未发现有帧证据支持的抓空、掉落或滑脱、放置失败、无关手臂运动、非计划交接、碰撞或其他可见失败。F04显示夹爪持有目标，F05-F07显示目标被移至篮子区域；日志记录第146步环境判定成功。任务成功完成，计数为0。",
+     "events": []
+    },
+    "libero_object_t2": {
+     "status": "reviewed",
+     "total": 0,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核未发现有视频帧证据支持失败事件。F04显示夹爪接近目标，F05显示目标被夹持并搬运，F06显示目标移至篮筐上方，F07显示完成放置且日志报告环境成功（step 145）。未见空抓、掉落/滑脱、放置失败、无关手臂运动、错误交接或碰撞。",
+     "events": []
+    },
+    "libero_goal_t0": {
+     "status": "reviewed",
+     "total": 0,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核全部可用视频帧，未发现有明确帧证据支持的失败事件。机械臂抓住中层抽屉把手并连续向外拉开，F04-F07显示抽屉逐步打开，日志在第179步报告任务成功。第一遍候选为空，未删除或标记不确定候选。",
+     "events": []
+    },
+    "libero_goal_t1": {
+     "status": "reviewed",
+     "total": 1,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 1,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "process_summary": "帧 F04-F05 及对应日志共同确认 1 次碗在移动过程中滑脱。F07 显示任务最终成功，但没有独立且有帧证据的放置失败事件，因此不另计。",
+     "events": [
+      {
+       "category": "drop_or_slip",
+       "timestamp_start_s": 10.9,
+       "timestamp_end_s": 13.3,
+       "frame_range": "F04..F05",
+       "evidence_frame_ids": [
+        "F04",
+        "F05"
+       ],
+       "log_evidence": "cell 4（step 77→108）输出：\"the fingers closed fully: what they held slipped out - look where it went\"；cell 5 状态显示 gripper closed fully（empty, or something thin），并重新测得 bowl 位于 (0.417, 0.185, 0.130)。",
+       "description": "碗在机械臂携带并移动至炉子附近的过程中从闭合夹爪中滑脱；随后在炉子附近重新发现碗并执行恢复操作。"
+      }
+     ]
+    },
+    "libero_10_t0": {
+     "status": "reviewed",
+     "total": 2,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 1,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 1,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核保留2个有帧证据的事件：一次下降放置过程中的非计划接触，以及同一过程中首次放置被阻挡的失败。二者虽时间重叠但属于不同物理行为，不重复计数。未发现有充分帧证据支持抓空、掉落、无关运动、交接或其他失败。任务最终成功。",
+     "events": [
+      {
+       "category": "collision_or_unintended_contact",
+       "timestamp_start_s": 28.0,
+       "timestamp_end_s": 29.7,
+       "frame_range": "F05..F06",
+       "evidence_frame_ids": [
+        "F06"
+       ],
+       "log_evidence": "cell 11: Move: BLOCKED; hand stopped behind plan and is pressing on something; gap between fingers changed from 6.2 to 6.7 cm, indicating the held object turned or slid and may have hit something.",
+       "description": "携带第二个罐体向篮筐内下降时，机械臂在接近篮筐位置被阻挡并持续压到物体或篮筐，夹爪间距同时变化，构成一次非计划接触事件。"
+      },
+      {
+       "category": "placement_or_insertion_failure",
+       "timestamp_start_s": 28.0,
+       "timestamp_end_s": 32.1,
+       "frame_range": "F05..F07",
+       "evidence_frame_ids": [
+        "F06",
+        "F07"
+       ],
+       "log_evidence": "cell 11 的下降动作返回 BLOCKED，未到达计划位置；cell 12 随后在较高位置执行 gripper open，之后环境报告 SUCCESS。",
+       "description": "第二个罐体首次下降放置未能到达计划位置并被阻挡；随后在较高位置打开夹爪完成恢复。该放置失败即使最终恢复成功仍计数一次。"
+      }
+     ]
+    },
+    "libero_10_t1": {
+     "status": "reviewed",
+     "total": 1,
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 1,
+      "other_visible_failure": 0
+     },
+     "process_summary": "独立复核8个视频帧，仅F05同时显示放置阶段的阻挡状态并有日志明确说明手部正在顶压物体，确认1次碰撞或非计划接触。日志中的抓取物滑脱缺乏帧证据，列为uncertain且不计数；未发现其他有帧证据的失败事件。",
+     "events": [
+      {
+       "category": "collision_or_unintended_contact",
+       "timestamp_start_s": 39.3,
+       "timestamp_end_s": 39.3,
+       "frame_range": "F05..F05",
+       "evidence_frame_ids": [
+        "F05"
+       ],
+       "log_evidence": "cell 15, step 307-330: Move BLOCKED at (0.529, 0.264, 0.124), 59 mm short of the target; the hand was pressing on something.",
+       "description": "已抓取物体向篮子内放置时，夹爪或机械臂下行接触并顶住篮子或其边缘，动作被阻挡；随后抬高并重新接近完成恢复。该连续接触事件计数1次。"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

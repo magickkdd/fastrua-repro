@@ -1,0 +1,17 @@
+{
+ "video": "libero_goal_t0 seed=0",
+ "verified_events": [],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 0,
+ "process_summary": "独立复核全部可用视频帧，未发现有明确帧证据支持的失败事件。机械臂抓住中层抽屉把手并连续向外拉开，F04-F07显示抽屉逐步打开，日志在第179步报告任务成功。第一遍候选为空，未删除或标记不确定候选。"
+}

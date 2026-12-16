@@ -1,0 +1,29 @@
+{
+ "video": "libero_goal_t1 seed=0",
+ "verified_events": [
+  {
+   "category": "empty_grasp",
+   "timestamp_start_s": 60.9,
+   "timestamp_end_s": 63.3,
+   "frame_range": "F02..F03",
+   "evidence_frame_ids": [
+    "F03"
+   ],
+   "log_evidence": "cell 25, steps 67-130: robot descended to the bowl and executed robot.gripper('close'); output states 'closed fully (empty - unless it is something thin: check a picture)' and arm state says 'gripper closed fully (empty, or something thin)'.",
+   "description": "夹爪在碗所在位置闭合但未抓住目标，随后打开夹爪并重新调整抓取；F03显示闭合后的夹爪状态，日志明确报告为空抓。"
+  }
+ ],
+ "deleted_candidates": [],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 1,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 1,
+ "process_summary": "视频帧F02-F03及对应日志共同确认发生1次空抓。后续抓取疑似成功且未见掉落，但最终放置动作在步数上限处被EpisodeOver截断，没有足够帧证据确认放置失败，因此不计入placement_or_insertion_failure。"
+}

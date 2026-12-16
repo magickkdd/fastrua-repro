@@ -1,0 +1,41 @@
+{
+ "video": "libero_object_t2 seed=0",
+ "verified_events": [
+  {
+   "category": "collision_or_unintended_contact",
+   "timestamp_start_s": 44.1,
+   "timestamp_end_s": 48.9,
+   "frame_range": "F04..F05",
+   "evidence_frame_ids": [
+    "F05"
+   ],
+   "log_evidence": "cell 17: robot.goto((0.64, 0.25, 0.20), ...) 输出“Move: BLOCKED ... it is pressing on something”；cell 18 状态显示手臂仍抓持瓶子并停止在篮筐附近。",
+   "description": "机械臂携带瓶子下降至篮筐时发生阻挡并压触篮筐或其边缘，运动未能到达计划位置。该连续接触事件计数1次。"
+  }
+ ],
+ "deleted_candidates": [
+  {
+   "category": "placement_or_insertion_failure",
+   "timestamp_start_s": 51.3,
+   "timestamp_end_s": 53.7,
+   "frame_range": "F06..F07",
+   "evidence_frame_ids": [
+    "F06",
+    "F07"
+   ],
+   "reason": "帧中未明确显示瓶子掉出篮筐、放置失败或插入失败；F06显示瓶子位于篮筐内且仍被夹持，F07显示夹爪已打开，但缺少足够的后续帧证明瓶子未稳定放置。客观 success=false 不能单独替代失败的帧证据。"
+  }
+ ],
+ "uncertain": [],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 1,
+  "other_visible_failure": 0
+ },
+ "total": 1,
+ "process_summary": "帧证据确认瓶子被成功抓取，并在下降至篮筐时发生被阻挡的接触事件。释放后没有足够帧证据证明瓶子掉落或放置失败，因此不计 placement_or_insertion_failure。"
+}

@@ -1,0 +1,29 @@
+{
+ "video": "libero_spatial_t0 seed=0",
+ "verified_events": [],
+ "deleted_candidates": [],
+ "uncertain": [
+  {
+   "category": "drop_or_slip",
+   "timestamp_start_s": 13.3,
+   "timestamp_end_s": 15.7,
+   "frame_range": "F07..F07",
+   "evidence_frame_ids": [
+    "F07"
+   ],
+   "log_evidence": "cell 5 日志提示夹持间隙由0.8 cm变为0.4 cm，并称物体可能转动或滑动；但无连续视频帧显示实际掉落或可确认的滑脱过程。",
+   "description": "F07仅显示放置阶段末端画面，未能从帧证据确认黑碗发生了可见掉落或滑脱；任务随后成功完成。因此证据不足，保留为 uncertain，不计入总数。"
+  }
+ ],
+ "counts": {
+  "empty_grasp": 0,
+  "drop_or_slip": 0,
+  "placement_or_insertion_failure": 0,
+  "free_arm_irrelevant_motion": 0,
+  "unplanned_handover": 0,
+  "collision_or_unintended_contact": 0,
+  "other_visible_failure": 0
+ },
+ "total": 0,
+ "process_summary": "独立复核8帧视频。候选滑脱事件仅有F07单帧及日志提示，缺少连续帧中的明确物体滑落、脱离夹爪或掉落证据，故不计数并列为uncertain。未发现其他具有充分帧证据的失败事件；任务最终成功。"
+}
