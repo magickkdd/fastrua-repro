@@ -1,0 +1,652 @@
+{
+ "tasks": [
+  "libero_spatial_t0",
+  "libero_spatial_t1",
+  "libero_spatial_t2",
+  "libero_object_t0",
+  "libero_object_t1",
+  "libero_object_t2",
+  "libero_goal_t0",
+  "libero_goal_t1",
+  "libero_10_t0",
+  "libero_10_t1"
+ ],
+ "base_qwen4": {
+  "model": "Qwen4-35B-A3B (base, llama-server)",
+  "n": 10,
+  "success": 0,
+  "success_rate": 0.0,
+  "ci95": [
+   0.0,
+   0.2775
+  ],
+  "wall_s": {
+   "min": 29.4,
+   "median": 56.6,
+   "max": 501.2
+  },
+  "lat_median_of_tasks": 1.475,
+  "lat_p95_of_tasks": 7.13,
+  "tokens": {
+   "prompt": 5287139,
+   "completion": 30560,
+   "cached": 5032714
+  },
+  "episodes": {
+   "libero_spatial_t0": {
+    "task": "libero_spatial_t0",
+    "success": false,
+    "step": 208,
+    "step_limit": 220,
+    "turns": 27,
+    "end": "finish",
+    "wall_s": 44.5,
+    "open_s": 3.5,
+    "lat_median": 1.35,
+    "lat_p95": 2.08,
+    "tokens": {
+     "prompt": 359755,
+     "completion": 2408,
+     "cached": 352056
+    },
+    "robot_calls": {
+     "look": 6,
+     "find": 6,
+     "measure": 10,
+     "things": 5,
+     "state": 8,
+     "to_world": 5,
+     "image": 3,
+     "depth": 3,
+     "home": 1,
+     "camera": 9,
+     "goto": 9,
+     "gripper": 6
+    },
+    "tool_time_s": 2.5,
+    "errors": []
+   },
+   "libero_object_t0": {
+    "task": "libero_object_t0",
+    "success": false,
+    "step": 280,
+    "step_limit": 280,
+    "turns": 13,
+    "end": "episode_over",
+    "wall_s": 29.4,
+    "open_s": 3.5,
+    "lat_median": 1.34,
+    "lat_p95": 7.03,
+    "tokens": {
+     "prompt": 139873,
+     "completion": 1029,
+     "cached": 128301
+    },
+    "robot_calls": {
+     "look": 3,
+     "task": 1,
+     "find": 15,
+     "measure": 6,
+     "camera": 1,
+     "goto": 5,
+     "gripper": 1,
+     "state": 1
+    },
+    "tool_time_s": 2.45,
+    "errors": []
+   },
+   "libero_goal_t0": {
+    "task": "libero_goal_t0",
+    "success": false,
+    "step": 250,
+    "step_limit": 300,
+    "turns": 23,
+    "end": "finish",
+    "wall_s": 41.4,
+    "open_s": 3.3,
+    "lat_median": 1.5,
+    "lat_p95": 2.55,
+    "tokens": {
+     "prompt": 320542,
+     "completion": 2206,
+     "cached": 311414
+    },
+    "robot_calls": {
+     "look": 7,
+     "task": 1,
+     "find": 4,
+     "measure": 6,
+     "to_pixel": 3,
+     "goto": 33,
+     "state": 5
+    },
+    "tool_time_s": 1.88,
+    "errors": []
+   },
+   "libero_spatial_t1": {
+    "task": "libero_spatial_t1",
+    "success": false,
+    "step": 220,
+    "step_limit": 220,
+    "turns": 38,
+    "end": "episode_over",
+    "wall_s": 69.9,
+    "open_s": 4.1,
+    "lat_median": 1.445,
+    "lat_p95": 2.03,
+    "tokens": {
+     "prompt": 586621,
+     "completion": 2921,
+     "cached": 567795
+    },
+    "robot_calls": {
+     "look": 16,
+     "measure": 22,
+     "find": 29,
+     "goto": 14,
+     "image": 2,
+     "home": 1
+    },
+    "tool_time_s": 3.31,
+    "errors": []
+   },
+   "libero_spatial_t2": {
+    "task": "libero_spatial_t2",
+    "success": false,
+    "step": 220,
+    "step_limit": 220,
+    "turns": 26,
+    "end": "episode_over",
+    "wall_s": 37.4,
+    "open_s": 3.5,
+    "lat_median": 0.91,
+    "lat_p95": 1.86,
+    "tokens": {
+     "prompt": 287409,
+     "completion": 1409,
+     "cached": 275024
+    },
+    "robot_calls": {
+     "look": 4,
+     "find": 9,
+     "measure": 7,
+     "to_world": 7,
+     "goto": 7,
+     "gripper": 5,
+     "state": 4
+    },
+    "tool_time_s": 2.56,
+    "errors": []
+   },
+   "libero_object_t1": {
+    "task": "libero_object_t1",
+    "success": false,
+    "step": 280,
+    "step_limit": 280,
+    "turns": 55,
+    "end": "episode_over",
+    "wall_s": 140.5,
+    "open_s": 3.5,
+    "lat_median": 1.49,
+    "lat_p95": 7.02,
+    "tokens": {
+     "prompt": 1124287,
+     "completion": 5183,
+     "cached": 1050255
+    },
+    "robot_calls": {
+     "look": 29,
+     "task": 1,
+     "state": 8,
+     "find": 12,
+     "measure": 7,
+     "image": 4,
+     "depth": 20,
+     "to_world": 6,
+     "camera": 1,
+     "home": 2,
+     "goto": 5,
+     "gripper": 2
+    },
+    "tool_time_s": 2.44,
+    "errors": []
+   },
+   "libero_object_t2": {
+    "task": "libero_object_t2",
+    "success": false,
+    "step": 263,
+    "step_limit": 280,
+    "turns": 23,
+    "end": "finish",
+    "wall_s": 46.2,
+    "open_s": 3.5,
+    "lat_median": 1.72,
+    "lat_p95": 2.22,
+    "tokens": {
+     "prompt": 293752,
+     "completion": 2215,
+     "cached": 286489
+    },
+    "robot_calls": {
+     "look": 13,
+     "find": 8,
+     "measure": 4,
+     "things": 2,
+     "to_world": 12,
+     "goto": 6,
+     "gripper": 2,
+     "state": 2
+    },
+    "tool_time_s": 2.15,
+    "errors": []
+   },
+   "libero_goal_t1": {
+    "task": "libero_goal_t1",
+    "success": false,
+    "step": 300,
+    "step_limit": 300,
+    "turns": 36,
+    "end": "episode_over",
+    "wall_s": 67.0,
+    "open_s": 3.4,
+    "lat_median": 1.46,
+    "lat_p95": 3.49,
+    "tokens": {
+     "prompt": 548893,
+     "completion": 3442,
+     "cached": 530044
+    },
+    "robot_calls": {
+     "look": 12,
+     "task": 1,
+     "measure": 13,
+     "find": 25,
+     "goto": 6,
+     "state": 2,
+     "to_world": 13,
+     "depth": 4,
+     "gripper": 2,
+     "home": 1,
+     "image": 2
+    },
+    "tool_time_s": 3.72,
+    "errors": []
+   },
+   "libero_10_t0": {
+    "task": "libero_10_t0",
+    "success": false,
+    "step": 26,
+    "step_limit": 520,
+    "turns": 51,
+    "end": "gateway_error",
+    "wall_s": 501.2,
+    "open_s": 3.8,
+    "lat_median": 1.76,
+    "lat_p95": 7.13,
+    "tokens": {
+     "prompt": 1099225,
+     "completion": 5951,
+     "cached": 1024796
+    },
+    "robot_calls": {
+     "look": 29,
+     "task": 1,
+     "image": 23,
+     "depth": 1,
+     "goto": 1,
+     "measure": 8,
+     "find": 3
+    },
+    "tool_time_s": 1.15,
+    "errors": [
+     "the gateway failed 11 times; last: 500 {\"error\": {\"code\": 500, \"message\": \"Failed to parse tool call arguments as JSON: [json.exception.parse_error.101] parse error at line 1, column 325: syntax error while parsing value - invalid string: missing closing quote; last read: '\\\"import numpy as np, cv2\\\\nim = robot.image('agentview')\\\\nd = robot.depth('agentview')\\\\n# tomato sauce bottle: measure from wrist? Let's move arm to see it top-down first.\\\\n# Meanwhile measure remaining objects\\\\nc5 = robot.measure('butter box')\\\\nprint(c5)\\\\nc"
+    ]
+   },
+   "libero_10_t1": {
+    "task": "libero_10_t1",
+    "success": false,
+    "step": 520,
+    "step_limit": 520,
+    "turns": 33,
+    "end": "episode_over",
+    "wall_s": 72.0,
+    "open_s": 3.8,
+    "lat_median": 1.56,
+    "lat_p95": 3.28,
+    "tokens": {
+     "prompt": 526782,
+     "completion": 3796,
+     "cached": 506540
+    },
+    "robot_calls": {
+     "look": 13,
+     "task": 1,
+     "measure": 13,
+     "find": 6,
+     "goto": 15,
+     "to_pixel": 23,
+     "depth": 3,
+     "gripper": 9,
+     "state": 8,
+     "camera": 4,
+     "to_world": 6,
+     "image": 2
+    },
+    "tool_time_s": 4.73,
+    "errors": []
+   }
+  }
+ },
+ "trained_27b_rl_int4": {
+  "model": "Fast-RUA-27B-RL W4A16 GPTQ (vLLM)",
+  "n": 10,
+  "success": 10,
+  "success_rate": 1.0,
+  "ci95": [
+   0.7225,
+   1.0
+  ],
+  "wall_s": {
+   "min": 184.1,
+   "median": 218.5,
+   "max": 626.8
+  },
+  "lat_median_of_tasks": 30.18,
+  "lat_p95_of_tasks": 52.69,
+  "tokens": {
+   "prompt": 1011363,
+   "completion": 8260,
+   "cached": 0
+  },
+  "episodes": {
+   "libero_spatial_t0": {
+    "task": "libero_spatial_t0",
+    "success": true,
+    "step": 136,
+    "step_limit": 220,
+    "turns": 5,
+    "end": "episode_over",
+    "wall_s": 184.1,
+    "open_s": 3.5,
+    "lat_median": 37.04,
+    "lat_p95": 41.0,
+    "tokens": {
+     "prompt": 49561,
+     "completion": 540,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "find": 3,
+     "look": 4,
+     "measure": 6,
+     "state": 2,
+     "goto": 5,
+     "gripper": 1
+    },
+    "tool_time_s": 1.88,
+    "errors": []
+   },
+   "libero_spatial_t1": {
+    "task": "libero_spatial_t1",
+    "success": true,
+    "step": 160,
+    "step_limit": 220,
+    "turns": 6,
+    "end": "episode_over",
+    "wall_s": 187.0,
+    "open_s": 3.5,
+    "lat_median": 27.19,
+    "lat_p95": 43.27,
+    "tokens": {
+     "prompt": 64806,
+     "completion": 574,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "find": 1,
+     "measure": 6,
+     "look": 5,
+     "goto": 5,
+     "gripper": 1,
+     "state": 1
+    },
+    "tool_time_s": 1.76,
+    "errors": []
+   },
+   "libero_spatial_t2": {
+    "task": "libero_spatial_t2",
+    "success": true,
+    "step": 149,
+    "step_limit": 220,
+    "turns": 7,
+    "end": "episode_over",
+    "wall_s": 224.2,
+    "open_s": 3.4,
+    "lat_median": 29.3,
+    "lat_p95": 52.69,
+    "tokens": {
+     "prompt": 75647,
+     "completion": 690,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "find": 2,
+     "measure": 5,
+     "look": 6,
+     "state": 3,
+     "goto": 6,
+     "gripper": 1,
+     "to_world": 1
+    },
+    "tool_time_s": 1.63,
+    "errors": []
+   },
+   "libero_object_t0": {
+    "task": "libero_object_t0",
+    "success": true,
+    "step": 153,
+    "step_limit": 280,
+    "turns": 7,
+    "end": "episode_over",
+    "wall_s": 222.6,
+    "open_s": 3.4,
+    "lat_median": 32.96,
+    "lat_p95": 38.37,
+    "tokens": {
+     "prompt": 76082,
+     "completion": 684,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "look": 8,
+     "measure": 5,
+     "find": 2,
+     "state": 1,
+     "goto": 5,
+     "gripper": 1,
+     "to_world": 5
+    },
+    "tool_time_s": 1.44,
+    "errors": []
+   },
+   "libero_object_t1": {
+    "task": "libero_object_t1",
+    "success": true,
+    "step": 146,
+    "step_limit": 280,
+    "turns": 7,
+    "end": "episode_over",
+    "wall_s": 214.4,
+    "open_s": 3.3,
+    "lat_median": 29.36,
+    "lat_p95": 39.98,
+    "tokens": {
+     "prompt": 76104,
+     "completion": 661,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "measure": 6,
+     "look": 6,
+     "state": 1,
+     "goto": 5,
+     "gripper": 1,
+     "find": 1,
+     "to_world": 4
+    },
+    "tool_time_s": 1.41,
+    "errors": []
+   },
+   "libero_object_t2": {
+    "task": "libero_object_t2",
+    "success": true,
+    "step": 145,
+    "step_limit": 280,
+    "turns": 8,
+    "end": "episode_over",
+    "wall_s": 265.0,
+    "open_s": 3.4,
+    "lat_median": 31.19,
+    "lat_p95": 47.52,
+    "tokens": {
+     "prompt": 90845,
+     "completion": 831,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "find": 4,
+     "look": 7,
+     "measure": 7,
+     "to_world": 8,
+     "goto": 5,
+     "gripper": 1,
+     "state": 1,
+     "to_pixel": 1
+    },
+    "tool_time_s": 1.47,
+    "errors": []
+   },
+   "libero_goal_t0": {
+    "task": "libero_goal_t0",
+    "success": true,
+    "step": 179,
+    "step_limit": 300,
+    "turns": 8,
+    "end": "episode_over",
+    "wall_s": 198.0,
+    "open_s": 3.2,
+    "lat_median": 20.71,
+    "lat_p95": 49.55,
+    "tokens": {
+     "prompt": 85623,
+     "completion": 612,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "look": 6,
+     "find": 2,
+     "measure": 2,
+     "state": 1,
+     "goto": 7,
+     "to_world": 4,
+     "gripper": 1
+    },
+    "tool_time_s": 1.41,
+    "errors": []
+   },
+   "libero_goal_t1": {
+    "task": "libero_goal_t1",
+    "success": true,
+    "step": 118,
+    "step_limit": 300,
+    "turns": 6,
+    "end": "episode_over",
+    "wall_s": 194.5,
+    "open_s": 3.2,
+    "lat_median": 29.82,
+    "lat_p95": 42.59,
+    "tokens": {
+     "prompt": 64380,
+     "completion": 605,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "measure": 5,
+     "look": 5,
+     "goto": 5,
+     "gripper": 1,
+     "state": 2,
+     "to_world": 1
+    },
+    "tool_time_s": 1.36,
+    "errors": []
+   },
+   "libero_10_t0": {
+    "task": "libero_10_t0",
+    "success": true,
+    "step": 337,
+    "step_limit": 520,
+    "turns": 12,
+    "end": "episode_over",
+    "wall_s": 367.9,
+    "open_s": 3.7,
+    "lat_median": 30.54,
+    "lat_p95": 39.3,
+    "tokens": {
+     "prompt": 155933,
+     "completion": 1139,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "look": 11,
+     "find": 4,
+     "measure": 6,
+     "goto": 12,
+     "gripper": 4,
+     "to_world": 5
+    },
+    "tool_time_s": 2.88,
+    "errors": []
+   },
+   "libero_10_t1": {
+    "task": "libero_10_t1",
+    "success": true,
+    "step": 487,
+    "step_limit": 520,
+    "turns": 18,
+    "end": "episode_over",
+    "wall_s": 626.8,
+    "open_s": 3.7,
+    "lat_median": 35.85,
+    "lat_p95": 44.23,
+    "tokens": {
+     "prompt": 272382,
+     "completion": 1924,
+     "cached": 0
+    },
+    "robot_calls": {
+     "task": 1,
+     "measure": 12,
+     "look": 19,
+     "to_world": 14,
+     "state": 3,
+     "goto": 16,
+     "camera": 1,
+     "gripper": 5,
+     "find": 1
+    },
+    "tool_time_s": 4.34,
+    "errors": []
+   }
+  }
+ }
+}
