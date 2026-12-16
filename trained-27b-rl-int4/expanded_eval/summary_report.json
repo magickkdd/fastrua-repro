@@ -1,0 +1,919 @@
+{
+ "tasks": [
+  "libero_spatial_t0",
+  "libero_spatial_t1",
+  "libero_spatial_t2",
+  "libero_object_t0",
+  "libero_object_t1",
+  "libero_object_t2",
+  "libero_goal_t0",
+  "libero_goal_t1",
+  "libero_10_t0",
+  "libero_10_t1"
+ ],
+ "models": {
+  "base_qwen4": {
+   "n": 10,
+   "success": 0,
+   "rate": 0.0,
+   "ci": [
+    0.0,
+    0.2775
+   ],
+   "wall": {
+    "min": 29.4,
+    "median": 56.6,
+    "max": 501.2
+   },
+   "lat_median": 1.475,
+   "lat_p95": 7.13,
+   "tokens": {
+    "prompt": 5287139,
+    "completion": 30560,
+    "cached": 5032714
+   }
+  },
+  "trained_27b_rl_int4": {
+   "n": 10,
+   "success": 10,
+   "rate": 1.0,
+   "ci": [
+    0.7225,
+    1.0
+   ],
+   "wall": {
+    "min": 184.1,
+    "median": 218.5,
+    "max": 626.8
+   },
+   "lat_median": 30.18,
+   "lat_p95": 52.69,
+   "tokens": {
+    "prompt": 1011363,
+    "completion": 8260,
+    "cached": 0
+   }
+  }
+ },
+ "per_task": {
+  "base_qwen4": {
+   "libero_spatial_t0": {
+    "task": "libero_spatial_t0",
+    "success": false,
+    "step": 208,
+    "step_limit": 220,
+    "turns": 27,
+    "end": "finish",
+    "wall_s": 44.5,
+    "open_s": 3.5,
+    "lat_median": 1.35,
+    "lat_p95": 2.08,
+    "tokens": {
+     "prompt": 359755,
+     "completion": 2408,
+     "cached": 352056,
+     "reasoning": 0
+    },
+    "tool_time_s": 2.5,
+    "robot_calls": {
+     "look": 6,
+     "find": 6,
+     "measure": 10,
+     "things": 5,
+     "state": 8,
+     "to_world": 5,
+     "image": 3,
+     "depth": 3,
+     "home": 1,
+     "camera": 9,
+     "goto": 9,
+     "gripper": 6
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-station/work/eval_libero/libero_spatial_t0_s0-20261216T020202"
+   },
+   "libero_spatial_t1": {
+    "task": "libero_spatial_t1",
+    "success": false,
+    "step": 220,
+    "step_limit": 220,
+    "turns": 38,
+    "end": "episode_over",
+    "wall_s": 69.9,
+    "open_s": 4.1,
+    "lat_median": 1.445,
+    "lat_p95": 2.03,
+    "tokens": {
+     "prompt": 586621,
+     "completion": 2921,
+     "cached": 567795,
+     "reasoning": 0
+    },
+    "tool_time_s": 3.31,
+    "robot_calls": {
+     "look": 16,
+     "measure": 22,
+     "find": 29,
+     "goto": 14,
+     "image": 2,
+     "home": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/base_qwen4/libero_spatial_t1_s0-20261216T150942"
+   },
+   "libero_spatial_t2": {
+    "task": "libero_spatial_t2",
+    "success": false,
+    "step": 220,
+    "step_limit": 220,
+    "turns": 26,
+    "end": "episode_over",
+    "wall_s": 37.4,
+    "open_s": 3.5,
+    "lat_median": 0.91,
+    "lat_p95": 1.86,
+    "tokens": {
+     "prompt": 287409,
+     "completion": 1409,
+     "cached": 275024,
+     "reasoning": 0
+    },
+    "tool_time_s": 2.56,
+    "robot_calls": {
+     "look": 4,
+     "find": 9,
+     "measure": 7,
+     "to_world": 7,
+     "goto": 7,
+     "gripper": 5,
+     "state": 4
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/base_qwen4/libero_spatial_t2_s0-20261216T151052"
+   },
+   "libero_object_t0": {
+    "task": "libero_object_t0",
+    "success": false,
+    "step": 280,
+    "step_limit": 280,
+    "turns": 13,
+    "end": "episode_over",
+    "wall_s": 29.4,
+    "open_s": 3.5,
+    "lat_median": 1.34,
+    "lat_p95": 7.03,
+    "tokens": {
+     "prompt": 139873,
+     "completion": 1029,
+     "cached": 128301,
+     "reasoning": 0
+    },
+    "tool_time_s": 2.45,
+    "robot_calls": {
+     "look": 3,
+     "task": 1,
+     "find": 15,
+     "measure": 6,
+     "camera": 1,
+     "goto": 5,
+     "gripper": 1,
+     "state": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-station/work/eval_libero/libero_object_t0_s0-20261216T020303"
+   },
+   "libero_object_t1": {
+    "task": "libero_object_t1",
+    "success": false,
+    "step": 280,
+    "step_limit": 280,
+    "turns": 55,
+    "end": "episode_over",
+    "wall_s": 140.5,
+    "open_s": 3.5,
+    "lat_median": 1.49,
+    "lat_p95": 7.02,
+    "tokens": {
+     "prompt": 1124287,
+     "completion": 5183,
+     "cached": 1050255,
+     "reasoning": 0
+    },
+    "tool_time_s": 2.44,
+    "robot_calls": {
+     "look": 29,
+     "task": 1,
+     "state": 8,
+     "find": 12,
+     "measure": 7,
+     "image": 4,
+     "depth": 20,
+     "to_world": 6,
+     "camera": 1,
+     "home": 2,
+     "goto": 5,
+     "gripper": 2
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/base_qwen4/libero_object_t1_s0-20261216T151130"
+   },
+   "libero_object_t2": {
+    "task": "libero_object_t2",
+    "success": false,
+    "step": 263,
+    "step_limit": 280,
+    "turns": 23,
+    "end": "finish",
+    "wall_s": 46.2,
+    "open_s": 3.5,
+    "lat_median": 1.72,
+    "lat_p95": 2.22,
+    "tokens": {
+     "prompt": 293752,
+     "completion": 2215,
+     "cached": 286489,
+     "reasoning": 0
+    },
+    "tool_time_s": 2.15,
+    "robot_calls": {
+     "look": 13,
+     "find": 8,
+     "measure": 4,
+     "things": 2,
+     "to_world": 12,
+     "goto": 6,
+     "gripper": 2,
+     "state": 2
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/base_qwen4/libero_object_t2_s0-20261216T151351"
+   },
+   "libero_goal_t0": {
+    "task": "libero_goal_t0",
+    "success": false,
+    "step": 250,
+    "step_limit": 300,
+    "turns": 23,
+    "end": "finish",
+    "wall_s": 41.4,
+    "open_s": 3.3,
+    "lat_median": 1.5,
+    "lat_p95": 2.55,
+    "tokens": {
+     "prompt": 320542,
+     "completion": 2206,
+     "cached": 311414,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.88,
+    "robot_calls": {
+     "look": 7,
+     "task": 1,
+     "find": 4,
+     "measure": 6,
+     "to_pixel": 3,
+     "goto": 33,
+     "state": 5
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-station/work/eval_libero/libero_goal_t0_s0-20261216T020351"
+   },
+   "libero_goal_t1": {
+    "task": "libero_goal_t1",
+    "success": false,
+    "step": 300,
+    "step_limit": 300,
+    "turns": 36,
+    "end": "episode_over",
+    "wall_s": 67.0,
+    "open_s": 3.4,
+    "lat_median": 1.46,
+    "lat_p95": 3.49,
+    "tokens": {
+     "prompt": 548893,
+     "completion": 3442,
+     "cached": 530044,
+     "reasoning": 0
+    },
+    "tool_time_s": 3.72,
+    "robot_calls": {
+     "look": 12,
+     "task": 1,
+     "measure": 13,
+     "find": 25,
+     "goto": 6,
+     "state": 2,
+     "to_world": 13,
+     "depth": 4,
+     "gripper": 2,
+     "home": 1,
+     "image": 2
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/base_qwen4/libero_goal_t1_s0-20261216T151437"
+   },
+   "libero_10_t0": {
+    "task": "libero_10_t0",
+    "success": false,
+    "step": 26,
+    "step_limit": 520,
+    "turns": 51,
+    "end": "gateway_error",
+    "wall_s": 501.2,
+    "open_s": 3.8,
+    "lat_median": 1.76,
+    "lat_p95": 7.13,
+    "tokens": {
+     "prompt": 1099225,
+     "completion": 5951,
+     "cached": 1024796,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.15,
+    "robot_calls": {
+     "look": 29,
+     "task": 1,
+     "image": 23,
+     "depth": 1,
+     "goto": 1,
+     "measure": 8,
+     "find": 3
+    },
+    "errors": [
+     "the gateway failed 11 times; last: 500 {\"error\": {\"code\": 500, \"message\": \"Failed to parse tool call arguments as JSON: [json.exception.parse_error.101] parse error at line 1, column 325: syntax error while parsing value - invalid string: missing closing quote; last read: '\\\"import numpy as np, cv2\\\\nim = robot.image('agentview')\\\\nd = robot.depth('agentview')\\\\n# tomato sauce bottle: measure from wrist? Let's move arm to see it top-down first.\\\\n# Meanwhile measure remaining objects\\\\nc5 = robot.measure('butter box')\\\\nprint(c5)\\\\nc"
+    ],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/base_qwen4/libero_10_t0_s0-20261216T151544"
+   },
+   "libero_10_t1": {
+    "task": "libero_10_t1",
+    "success": false,
+    "step": 520,
+    "step_limit": 520,
+    "turns": 33,
+    "end": "episode_over",
+    "wall_s": 72.0,
+    "open_s": 3.8,
+    "lat_median": 1.56,
+    "lat_p95": 3.28,
+    "tokens": {
+     "prompt": 526782,
+     "completion": 3796,
+     "cached": 506540,
+     "reasoning": 0
+    },
+    "tool_time_s": 4.73,
+    "robot_calls": {
+     "look": 13,
+     "task": 1,
+     "measure": 13,
+     "find": 6,
+     "goto": 15,
+     "to_pixel": 23,
+     "depth": 3,
+     "gripper": 9,
+     "state": 8,
+     "camera": 4,
+     "to_world": 6,
+     "image": 2
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/base_qwen4/libero_10_t1_s0-20261216T152406"
+   }
+  },
+  "trained_27b_rl_int4": {
+   "libero_spatial_t0": {
+    "task": "libero_spatial_t0",
+    "success": true,
+    "step": 136,
+    "step_limit": 220,
+    "turns": 5,
+    "end": "episode_over",
+    "wall_s": 184.1,
+    "open_s": 3.5,
+    "lat_median": 37.04,
+    "lat_p95": 41.0,
+    "tokens": {
+     "prompt": 49561,
+     "completion": 540,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.88,
+    "robot_calls": {
+     "task": 1,
+     "find": 3,
+     "look": 4,
+     "measure": 6,
+     "state": 2,
+     "goto": 5,
+     "gripper": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_spatial_t0_s0-20261216T154428"
+   },
+   "libero_spatial_t1": {
+    "task": "libero_spatial_t1",
+    "success": true,
+    "step": 160,
+    "step_limit": 220,
+    "turns": 6,
+    "end": "episode_over",
+    "wall_s": 187.0,
+    "open_s": 3.5,
+    "lat_median": 27.19,
+    "lat_p95": 43.27,
+    "tokens": {
+     "prompt": 64806,
+     "completion": 574,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.76,
+    "robot_calls": {
+     "task": 1,
+     "find": 1,
+     "measure": 6,
+     "look": 5,
+     "goto": 5,
+     "gripper": 1,
+     "state": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_spatial_t1_s0-20261216T154732"
+   },
+   "libero_spatial_t2": {
+    "task": "libero_spatial_t2",
+    "success": true,
+    "step": 149,
+    "step_limit": 220,
+    "turns": 7,
+    "end": "episode_over",
+    "wall_s": 224.2,
+    "open_s": 3.4,
+    "lat_median": 29.3,
+    "lat_p95": 52.69,
+    "tokens": {
+     "prompt": 75647,
+     "completion": 690,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.63,
+    "robot_calls": {
+     "task": 1,
+     "find": 2,
+     "measure": 5,
+     "look": 6,
+     "state": 3,
+     "goto": 6,
+     "gripper": 1,
+     "to_world": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_spatial_t2_s0-20261216T155039"
+   },
+   "libero_object_t0": {
+    "task": "libero_object_t0",
+    "success": true,
+    "step": 153,
+    "step_limit": 280,
+    "turns": 7,
+    "end": "episode_over",
+    "wall_s": 222.6,
+    "open_s": 3.4,
+    "lat_median": 32.96,
+    "lat_p95": 38.37,
+    "tokens": {
+     "prompt": 76082,
+     "completion": 684,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.44,
+    "robot_calls": {
+     "task": 1,
+     "look": 8,
+     "measure": 5,
+     "find": 2,
+     "state": 1,
+     "goto": 5,
+     "gripper": 1,
+     "to_world": 5
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_object_t0_s0-20261216T155424"
+   },
+   "libero_object_t1": {
+    "task": "libero_object_t1",
+    "success": true,
+    "step": 146,
+    "step_limit": 280,
+    "turns": 7,
+    "end": "episode_over",
+    "wall_s": 214.4,
+    "open_s": 3.3,
+    "lat_median": 29.36,
+    "lat_p95": 39.98,
+    "tokens": {
+     "prompt": 76104,
+     "completion": 661,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.41,
+    "robot_calls": {
+     "task": 1,
+     "measure": 6,
+     "look": 6,
+     "state": 1,
+     "goto": 5,
+     "gripper": 1,
+     "find": 1,
+     "to_world": 4
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_object_t1_s0-20261216T155807"
+   },
+   "libero_object_t2": {
+    "task": "libero_object_t2",
+    "success": true,
+    "step": 145,
+    "step_limit": 280,
+    "turns": 8,
+    "end": "episode_over",
+    "wall_s": 265.0,
+    "open_s": 3.4,
+    "lat_median": 31.19,
+    "lat_p95": 47.52,
+    "tokens": {
+     "prompt": 90845,
+     "completion": 831,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.47,
+    "robot_calls": {
+     "task": 1,
+     "find": 4,
+     "look": 7,
+     "measure": 7,
+     "to_world": 8,
+     "goto": 5,
+     "gripper": 1,
+     "state": 1,
+     "to_pixel": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_object_t2_s0-20261216T160141"
+   },
+   "libero_goal_t0": {
+    "task": "libero_goal_t0",
+    "success": true,
+    "step": 179,
+    "step_limit": 300,
+    "turns": 8,
+    "end": "episode_over",
+    "wall_s": 198.0,
+    "open_s": 3.2,
+    "lat_median": 20.71,
+    "lat_p95": 49.55,
+    "tokens": {
+     "prompt": 85623,
+     "completion": 612,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.41,
+    "robot_calls": {
+     "task": 1,
+     "look": 6,
+     "find": 2,
+     "measure": 2,
+     "state": 1,
+     "goto": 7,
+     "to_world": 4,
+     "gripper": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_goal_t0_s0-20261216T160607"
+   },
+   "libero_goal_t1": {
+    "task": "libero_goal_t1",
+    "success": true,
+    "step": 118,
+    "step_limit": 300,
+    "turns": 6,
+    "end": "episode_over",
+    "wall_s": 194.5,
+    "open_s": 3.2,
+    "lat_median": 29.82,
+    "lat_p95": 42.59,
+    "tokens": {
+     "prompt": 64380,
+     "completion": 605,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 1.36,
+    "robot_calls": {
+     "task": 1,
+     "measure": 5,
+     "look": 5,
+     "goto": 5,
+     "gripper": 1,
+     "state": 2,
+     "to_world": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_goal_t1_s0-20261216T160925"
+   },
+   "libero_10_t0": {
+    "task": "libero_10_t0",
+    "success": true,
+    "step": 337,
+    "step_limit": 520,
+    "turns": 12,
+    "end": "episode_over",
+    "wall_s": 367.9,
+    "open_s": 3.7,
+    "lat_median": 30.54,
+    "lat_p95": 39.3,
+    "tokens": {
+     "prompt": 155933,
+     "completion": 1139,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 2.88,
+    "robot_calls": {
+     "task": 1,
+     "look": 11,
+     "find": 4,
+     "measure": 6,
+     "goto": 12,
+     "gripper": 4,
+     "to_world": 5
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_10_t0_s0-20261216T161239"
+   },
+   "libero_10_t1": {
+    "task": "libero_10_t1",
+    "success": true,
+    "step": 487,
+    "step_limit": 520,
+    "turns": 18,
+    "end": "episode_over",
+    "wall_s": 626.8,
+    "open_s": 3.7,
+    "lat_median": 35.85,
+    "lat_p95": 44.23,
+    "tokens": {
+     "prompt": 272382,
+     "completion": 1924,
+     "cached": 0,
+     "reasoning": 0
+    },
+    "tool_time_s": 4.34,
+    "robot_calls": {
+     "task": 1,
+     "measure": 12,
+     "look": 19,
+     "to_world": 14,
+     "state": 3,
+     "goto": 16,
+     "camera": 1,
+     "gripper": 5,
+     "find": 1
+    },
+    "errors": [],
+    "record": "/media/ubuntu/新加卷1/czx-data/fastrua-27b-rl-int4/results/expanded_eval/trained_27b_rl_int4/libero_10_t1_s0-20261216T161848"
+   }
+  }
+ },
+ "review": {
+  "note": "部分审查；27B 全部 10 任务两遍完成，基础仅 spatial_t1/spatial_t2 两遍完成，其余未审查"
+ },
+ "review_rows": [
+  {
+   "model": "基础 Qwen4-35B-A3B (llama-server)",
+   "done": [
+    {
+     "task": "libero_spatial_t1",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 2
+     },
+     "total": 2,
+     "process_summary": "帧证据显示任务期间未发生夹爪闭合抓空、抓取后掉落、放置失败、交接或碰撞等物理事件。F06明确显示语法错误，F07显示步数达到上限且任务失败；两者为不同的可见执行失败，分别计数一次。"
+    },
+    {
+     "task": "libero_spatial_t2",
+     "counts": {
+      "empty_grasp": 2,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 2,
+     "process_summary": "独立帧证据确认两次空抓：F04 和 F05。F06 显示的是 F05 后同一连续失败抓取过程，不重复计数。未见有帧证据支持掉落、放置失败、碰撞、交接或非工作臂无关运动。"
+    },
+    {
+     "task": "libero_object_t1",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 1,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 1,
+     "process_summary": "The robot successfully grasps and holds the cream cheese, as shown by the holding state and F06. It then opens the gripper above an unverified basket location without completing the placement; the episode ends at step 280 with success=false."
+    },
+    {
+     "task": "libero_object_t2",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 1,
+      "other_visible_failure": 0
+     },
+     "total": 1,
+     "process_summary": "帧证据确认瓶子被成功抓取，并在下降至篮筐时发生被阻挡的接触事件。释放后没有足够帧证据证明瓶子掉落或放置失败，因此不计 placement_or_insertion_failure。"
+    },
+    {
+     "task": "libero_goal_t1",
+     "counts": {
+      "empty_grasp": 1,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 1,
+     "process_summary": "视频帧F02-F03及对应日志共同确认发生1次空抓。后续抓取疑似成功且未见掉落，但最终放置动作在步数上限处被EpisodeOver截断，没有足够帧证据确认放置失败，因此不计入placement_or_insertion_failure。"
+    }
+   ]
+  },
+  {
+   "model": "Fast-RUA-27B-RL 4-bit (vLLM)",
+   "done": [
+    {
+     "task": "libero_spatial_t0",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 0,
+     "process_summary": "独立复核8帧视频。候选滑脱事件仅有F07单帧及日志提示，缺少连续帧中的明确物体滑落、脱离夹爪或掉落证据，故不计数并列为uncertain。未发现其他具有充分帧证据的失败事件；任务最终成功。"
+    },
+    {
+     "task": "libero_spatial_t1",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 1,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 1,
+     "process_summary": "候选事件经F04、F05帧及步骤日志交叉核实，有明确证据，保留1次drop_or_slip；未发现其他有帧证据且应单独计数的失败事件。"
+    },
+    {
+     "task": "libero_spatial_t2",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 1,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 1,
+     "process_summary": "独立复核确认1次有帧证据的物体滑脱事件，发生于F04至F05。后续任务成功，但成功不抵消此前已发生的滑脱。未发现其他类别具有充分帧证据的独立失败事件。"
+    },
+    {
+     "task": "libero_object_t0",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 0,
+     "process_summary": "独立复核视频帧 F00-F07：未发现有帧证据支持的抓空、掉落或滑脱、放置失败、无关手臂运动、不必要交接、碰撞或其他可见失败。F04显示夹爪持有目标，F05-F07显示目标被移至篮筐并完成放置；日志记录第153步环境报告成功。"
+    },
+    {
+     "task": "libero_object_t1",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 0,
+     "process_summary": "独立复核视频帧 F00-F07：未发现有帧证据支持的抓空、掉落或滑脱、放置失败、无关手臂运动、非计划交接、碰撞或其他可见失败。F04显示夹爪持有目标，F05-F07显示目标被移至篮子区域；日志记录第146步环境判定成功。任务成功完成，计数为0。"
+    },
+    {
+     "task": "libero_object_t2",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 0,
+     "process_summary": "独立复核未发现有视频帧证据支持失败事件。F04显示夹爪接近目标，F05显示目标被夹持并搬运，F06显示目标移至篮筐上方，F07显示完成放置且日志报告环境成功（step 145）。未见空抓、掉落/滑脱、放置失败、无关手臂运动、错误交接或碰撞。"
+    },
+    {
+     "task": "libero_goal_t0",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 0,
+     "process_summary": "独立复核全部可用视频帧，未发现有明确帧证据支持的失败事件。机械臂抓住中层抽屉把手并连续向外拉开，F04-F07显示抽屉逐步打开，日志在第179步报告任务成功。第一遍候选为空，未删除或标记不确定候选。"
+    },
+    {
+     "task": "libero_goal_t1",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 1,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 0,
+      "other_visible_failure": 0
+     },
+     "total": 1,
+     "process_summary": "帧 F04-F05 及对应日志共同确认 1 次碗在移动过程中滑脱。F07 显示任务最终成功，但没有独立且有帧证据的放置失败事件，因此不另计。"
+    },
+    {
+     "task": "libero_10_t0",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 1,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 1,
+      "other_visible_failure": 0
+     },
+     "total": 2,
+     "process_summary": "独立复核保留2个有帧证据的事件：一次下降放置过程中的非计划接触，以及同一过程中首次放置被阻挡的失败。二者虽时间重叠但属于不同物理行为，不重复计数。未发现有充分帧证据支持抓空、掉落、无关运动、交接或其他失败。任务最终成功。"
+    },
+    {
+     "task": "libero_10_t1",
+     "counts": {
+      "empty_grasp": 0,
+      "drop_or_slip": 0,
+      "placement_or_insertion_failure": 0,
+      "free_arm_irrelevant_motion": 0,
+      "unplanned_handover": 0,
+      "collision_or_unintended_contact": 1,
+      "other_visible_failure": 0
+     },
+     "total": 1,
+     "process_summary": "独立复核8个视频帧，仅F05同时显示放置阶段的阻挡状态并有日志明确说明手部正在顶压物体，确认1次碰撞或非计划接触。日志中的抓取物滑脱缺乏帧证据，列为uncertain且不计数；未发现其他有帧证据的失败事件。"
+    }
+   ]
+  }
+ ]
+}
