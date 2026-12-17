@@ -1,0 +1,514 @@
+diff --git a/harness/src/rua_harness/benches/libero/proxy.py b/harness/src/rua_harness/benches/libero/proxy.py
+index d249ec7..1a4a2d8 100644
+--- a/harness/src/rua_harness/benches/libero/proxy.py
++++ b/harness/src/rua_harness/benches/libero/proxy.py
+@@ -86,15 +86,17 @@ class Robot:
+         return self._call("goto_guarded", (xyz,), dict(by=by, pitch=pitch, yaw=yaw, roll=roll, grip=grip,
+                                                        speed=speed, dry_run=dry_run))
+ 
+-    def grasp_verified(self, target, *, pitch=90.0, yaw=None, depth_m=0.015, opening="close", retry=True,
+-                       speed=None):
+-        """Grasp an object as one atomic skill: pre-grasp, descend, close, lift, verify.
+-
+-        target: words, a Thing or a Mask.  ``.status`` is 'HELD', 'EMPTY', 'SLIPPED' or 'BLOCKED'.  On an
+-        empty grasp it re-measures once from the wrist camera and retries once; after that it hands the
+-        problem back.  Nothing here knows the task: it only grasps what it measured.
++    def grasp_verified(self, target, *, mode="top", pitch=90.0, yaw=None, depth_m=0.015, opening="close",
++                       retry=True, speed=None):
++        """Grasp an object as one atomic skill, and verify the lift with the cameras.
++
++        mode: 'top' (down onto the object), 'side_pinch' (level approach, closing across a wall) or
++        'inside_expand' (fingers inside the rim, opening outward).  The wall modes need a rim estimate:
++        run ``measure_verified`` first and check ``.rim_ok``.  ``.status`` is 'HELD', 'EMPTY', 'SLIPPED',
++        'BLOCKED' or 'UNVERIFIED' (held, but the lift could not be shown visually).  HELD always means the
++        object was seen to move with the hand after the lift, never the simulator's holding flag alone.
+         """
+-        return self._call("grasp_verified", (target,), dict(pitch=pitch, yaw=yaw, depth_m=depth_m,
++        return self._call("grasp_verified", (target,), dict(mode=mode, pitch=pitch, yaw=yaw, depth_m=depth_m,
+                                                            opening=opening, retry=retry, speed=speed))
+ 
+     def place_verified(self, target=None, *, at=None, opening="open", offset=(0.0, 0.0, 0.06), speed=None,
+diff --git a/harness/src/rua_harness/benches/place_aim.py b/harness/src/rua_harness/benches/place_aim.py
+index 9168410..2034112 100644
+--- a/harness/src/rua_harness/benches/place_aim.py
++++ b/harness/src/rua_harness/benches/place_aim.py
+@@ -356,3 +356,90 @@ def correction(geom: dict, err: dict, *, max_shift=0.02, max_drop=0.02) -> dict:
+     out["delta"] = (dx, dy, dz)
+     out["what"] = "; ".join(parts)
+     return out
++
++
++#: the wall of a bowl is thin; a side pinch closes on it from inside and outside
++WALL_THIN_M = 0.012
++#: below this share of the rim visible, the rim estimate is not trusted
++RIM_MIN_VISIBLE = 0.45
++#: rim points must span at least this fraction of a circle before a tangent is meaningful
++RIM_MIN_ARC = 0.55
++
++
++def rim_candidate(thing, scene, *, camera="agentview") -> dict:
++    """Where the rim is, which way it runs, and which way its wall faces - from depth only.
++
++    Returns ``ok=False`` with a reason when the estimate cannot be trusted, so the caller asks for a
++    new observation instead of acting on a number that looks precise.  Nothing here reads the
++    simulator's poses: every quantity comes from the back-projected outline.
++    """
++    out = {"ok": False, "why": "", "rim_xyz": None, "tangent": None, "normal_out": None,
++           "normal_in": None, "visible_ratio": None, "depth_quality": None, "wall_thickness_m": None,
++           "wall_thickness_ok": False, "radius_m": None, "centre_xy": None, "arc_coverage": None,
++           "n_rim_points": 0, "cam": camera}
++    pts, view, cam = _points(thing, scene)
++    if len(pts) < 200:
++        out["why"] = f"too few depth points on the outline ({len(pts)})"
++        return out
++    out["cam"] = cam or camera
++    valid = view.valid() if view is not None else None
++    if valid is not None:
++        m = np.asarray(thing.masks[out["cam"]].pixels, bool)
++        out["depth_quality"] = round(float(np.count_nonzero(m & valid)) / max(1, int(m.sum())), 3)
++    z = pts[:, 2]
++    top = float(np.percentile(z, 97))
++    band = pts[z >= top - 0.004]
++    out["n_rim_points"] = int(len(band))
++    if len(band) < 60:
++        out["why"] = f"only {len(band)} points in the rim band"
++        return out
++    xy = band[:, :2]
++    A = np.c_[2 * xy[:, 0], 2 * xy[:, 1], np.ones(len(xy))]
++    b = (xy ** 2).sum(axis=1)
++    sol, *_ = np.linalg.lstsq(A, b, rcond=None)
++    ccx, ccy = float(sol[0]), float(sol[1])
++    R = float(np.sqrt(sol[2] + ccx ** 2 + ccy ** 2))
++    if not np.isfinite(R) or R < 0.01 or R > 0.30:
++        out["why"] = f"the rim circle fit is not credible (R={R:.3f} m)"
++        return out
++    rr = np.linalg.norm(xy - np.array([ccx, ccy]), axis=1)
++    ang = np.arctan2(xy[:, 1] - ccy, xy[:, 0] - ccx)
++    out["centre_xy"] = [round(ccx, 4), round(ccy, 4)]
++    out["radius_m"] = round(R, 4)
++    # arc coverage: how much of the circle the visible rim spans
++    bins = np.unique(((ang + np.pi) / (2 * np.pi) * 36).astype(int) % 36)
++    out["arc_coverage"] = round(len(bins) / 36.0, 3)
++    out["visible_ratio"] = out["arc_coverage"]
++    # wall thickness: the radial width of the rim band, per azimuth slice
++    widths = []
++    for k in range(16):
++        m = (ang >= -np.pi + k * 2 * np.pi / 16) & (ang < -np.pi + (k + 1) * 2 * np.pi / 16)
++        if m.sum() >= 8:
++            widths.append(float(np.percentile(rr[m], 97) - np.percentile(rr[m], 3)))
++    if widths:
++        t = float(np.median(widths))
++        spread = float(np.percentile(widths, 75) - np.percentile(widths, 25))
++        out["wall_thickness_m"] = round(t, 5)
++        out["wall_thickness_ok"] = bool(t < WALL_THIN_M and spread < 0.006)
++        out["wall_spread_m"] = round(spread, 5)
++    # the rim point nearest the robot (a side approach from the front), and its frame
++    d = np.linalg.norm(xy - np.array([ccx, ccy]), axis=1)
++    near = int(np.argmin(xy[:, 1]))
++    out["rim_xyz"] = [round(float(xy[near, 0]), 4), round(float(xy[near, 1]), 4), round(top, 4)]
++    radial = xy[near] - np.array([ccx, ccy])
++    n = float(np.linalg.norm(radial))
++    if n > 1e-6:
++        nout = radial / n
++        out["normal_out"] = [round(float(nout[0]), 4), round(float(nout[1]), 4), 0.0]
++        out["normal_in"] = [round(float(-nout[0]), 4), round(float(-nout[1]), 4), 0.0]
++        out["tangent"] = [round(float(-nout[1]), 4), round(float(nout[0]), 4), 0.0]
++        out["approach_yaw_deg"] = round(float(math.degrees(math.atan2(nout[1], nout[0]))), 1)
++    if out["arc_coverage"] < RIM_MIN_ARC:
++        out["why"] = (f"the visible rim spans only {100 * out['arc_coverage']:.0f}% of a circle: the "
++                      "tangent and wall normal would be a guess")
++        return out
++    if out["depth_quality"] is not None and out["depth_quality"] < 0.5:
++        out["why"] = f"only {100 * out['depth_quality']:.0f}% of the outline has depth"
++        return out
++    out["ok"] = True
++    return out
+diff --git a/harness/src/rua_harness/benches/results.py b/harness/src/rua_harness/benches/results.py
+index 9d7d920..84e9ce3 100644
+--- a/harness/src/rua_harness/benches/results.py
++++ b/harness/src/rua_harness/benches/results.py
+@@ -360,6 +360,8 @@ class Receipt:
+     placement: dict | None = None
+     #: the measured object, on measure_verified, so the model can go straight on with .center/.top/.size
+     thing: object = None
++    #: the rim estimate on measure_verified (place_aim.rim_candidate), for a side pinch or inside expand
++    rim: dict | None = None
+ 
+     # -- the measurement, when this receipt carries one -------------------------------------------
+     @property
+@@ -386,6 +388,11 @@ class Receipt:
+             raise AttributeError(f"{self.action} has no .grip_yaw: measure_verified returns it")
+         return self.thing.grip_yaw
+ 
++    @property
++    def rim_ok(self) -> bool:
++        """Whether measure_verified found a rim good enough to grasp at."""
++        return bool((self.rim or {}).get("ok"))
++
+     @property
+     def views(self):
+         if self.thing is None:
+diff --git a/harness/src/rua_harness/benches/verified.py b/harness/src/rua_harness/benches/verified.py
+index aec8a70..86c50c3 100644
+--- a/harness/src/rua_harness/benches/verified.py
++++ b/harness/src/rua_harness/benches/verified.py
+@@ -106,6 +106,7 @@ class VerifiedSkills:
+         self.sk_still = 0
+         self.sk_held = None
+         self.sk_held_size = None
++        self.sk_grasp_mode = "top"
+         #: task-level progress: how many distinct objects have been placed, and how many the instruction asks for
+         self.sk_placed: list = []
+         self.sk_n_objects = None
+@@ -295,9 +296,20 @@ class VerifiedSkills:
+         notes = notes_same + SK.thing_notes(q) + list(thing.notes)
+         if thing.warning:
+             notes.append(f"measurement warning: {thing.warning}")
++        # the rim, for a side pinch or an inside expand: where the wall is, which way it faces, how thick
++        rim = PA.rim_candidate(thing, scene, camera="agentview")
++        q["rim"] = {k: rim.get(k) for k in ("ok", "why", "radius_m", "wall_thickness_m",
++                                            "wall_thickness_ok", "arc_coverage", "depth_quality",
++                                            "n_rim_points")}
++        if rim.get("ok"):
++            notes.append(f"rim: radius {100 * rim['radius_m']:.1f} cm, wall "
++                         f"{1000 * rim['wall_thickness_m']:.1f} mm"
++                         + ("" if rim.get("wall_thickness_ok") else " (thicker than expected)"))
++        else:
++            notes.append(f"no usable rim estimate: {rim.get('why')}")
+         return self._sk_finish(Receipt(action="measure_verified", status="OK", obs_id=obs,
+                                        phase=self.sk_phase.current, target_id=f"T{thing.id}",
+-                                       measurement_quality=q, notes=notes, thing=thing,
++                                       measurement_quality=q, notes=notes, thing=thing, rim=rim,
+                                        detail=f"center {_p(thing.center)} top {thing.top:.3f} "
+                                               f"size {tuple(round(float(v), 3) for v in thing.size)}",
+                                        steps_left=self._left()))
+@@ -373,14 +385,21 @@ class VerifiedSkills:
+                                        pose_error=pose_error, failure_type=failure, notes=move.notes,
+                                        keyframe_ids=before + after, steps_left=self._left()))
+ 
+-    def _grasp_verified(self, target=None, *, pitch=90.0, yaw=None, depth_m=0.015, opening="close", retry=True,
+-                        speed=None):
++    def _grasp_verified(self, target=None, *, mode="top", pitch=90.0, yaw=None, depth_m=0.015,
++                        opening="close", retry=True, speed=None):
++        """Grasp an object.  ``mode`` picks the approach: 'top' (down onto it), 'side_pinch' (level,
++        closing across the wall) or 'inside_expand' (fingers inside, opening outward)."""
+         """Pre-grasp, descend, close, lift, verify - lean enough for a 220-step budget.
+ 
+         A descent that stalls on the object's rim gets one corrective descent inside the same attempt
+         (lift 3 cm, aim 1 cm deeper) instead of a whole new approach.  A close that catches nothing, or
+         that slips on the lift, gets one cheap retry: a 1.5 cm sideways shift at the same height.
+         """
++        if mode in ("side_pinch", "inside_expand"):
++            fn = self._grasp_side_pinch if mode == "side_pinch" else self._grasp_inside_expand
++            return fn(target, speed=speed, retry=retry)
++        if mode != "top":
++            raise Refused("grasp_verified(mode=...): 'top', 'side_pinch' or 'inside_expand'")
+         obs = self._sk_obs_id()
+         scene = self._need_scene()
+         if target is None:
+@@ -591,6 +610,297 @@ class VerifiedSkills:
+             notes.append(f"retrying 1.5 cm {'+' if shift > 0 else '-'}y at the same height")
+             keyframes += self._sk_keyframe(f"grasp{attempts}_retry")
+ 
++    # -- the two wall grasps (P1c) ---------------------------------------------------------------
++    def _rim_for_grasp(self, thing, scene):
++        """The rim estimate for a grasp, or a receipt explaining why there is none."""
++        rim = PA.rim_candidate(thing, scene, camera="agentview")
++        if not rim.get("ok"):
++            return None, self._sk_finish(Receipt(
++                action="grasp_verified", status="REOBSERVE_REQUIRED", obs_id=self._sk_obs_id(),
++                phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                measurement_quality={"rim": rim}, failure_type="GROUNDING_AMBIGUOUS",
++                detail=f"no usable rim for a wall grasp: {rim.get('why')}",
++                steps_left=self._left()))
++        return rim, None
++
++    def _verify_lift(self, before, after, *, min_shift=0.02):
++        """Whether what is held moved with the hand: the visual relative pose must be preserved.
++
++        ``before`` and ``after`` are (object centre, tcp position) pairs taken just before the lift and
++        just after it.  If the object's centre moved by about the same vector as the hand, it is being
++        carried; if it stayed behind, the grasp did not hold.  No simulator truth is read.
++        """
++        if before is None or after is None:
++            return None, "no measurement on one side of the lift"
++        ob, hb = np.asarray(before[0], float), np.asarray(before[1], float)
++        oa, ha = np.asarray(after[0], float), np.asarray(after[1], float)
++        hand_shift = float(np.linalg.norm(ha - hb))
++        obj_shift = float(np.linalg.norm(oa - ob))
++        if hand_shift < min_shift:
++            return None, f"the hand only moved {100 * hand_shift:.1f} cm: too little to verify a lift"
++        # the object should follow the hand within a few centimetres, and move a real distance
++        follow = float(np.linalg.norm((oa - ob) - (ha - hb)))
++        ok = obj_shift >= 0.5 * hand_shift and follow <= 0.04
++        detail = (f"hand moved {100 * hand_shift:.1f} cm, object moved {100 * obj_shift:.1f} cm, "
++                  f"relative pose changed {100 * follow:.1f} cm")
++        return ok, detail
++
++    def _grasp_side_pinch(self, target, *, speed, retry):
++        """Level approach to the near wall, closing across it, then lift and verify visually."""
++        obs = self._sk_obs_id()
++        scene = self._need_scene()
++        thing = scene.measure(target, cams="auto")
++        q = SK.thing_quality(thing)
++        if not thing.found:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, None, "GROUNDING_AMBIGUOUS"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="EMPTY", obs_id=obs,
++                                           phase=self.sk_phase.current, measurement_quality=q,
++                                           failure_type="GROUNDING_AMBIGUOUS",
++                                           detail=f"the object was not found: {thing.why_missing or ''}",
++                                           steps_left=self._left()))
++        rim, refusal = self._rim_for_grasp(thing, scene)
++        if rim is None:
++            return refusal
++        notes = [f"side pinch at the near wall: rim z {rim['rim_xyz'][2]:.3f}, yaw "
++                 f"{rim['approach_yaw_deg']:.0f} deg, wall {1000 * rim['wall_thickness_m']:.1f} mm"]
++        steps = 0
++        keyframes: list = []
++        rx, ry, rz = rim["rim_xyz"]
++        n_out = np.asarray(rim["normal_out"], float)
++        # A level hand cannot reach across this table at pitch 0 (the wrist runs out first: two level
++        # approaches missed by 12-19 cm).  Go over the wall pointing down, then tip level only in the last
++        # couple of centimetres, where the wrist is already over the bowl.
++        yaw_level = float(rim["approach_yaw_deg"])  # pointing along the normal
++        wall_z = rz + 0.002
++        # Three legs, each a clear straight line: up and out along the normal, level down to wall height,
++        # then level in to the wall.  A single diagonal from above went through the bowl (two misses of
++        # 12-19 cm); the dry-run check says every one of these poses is reachable.
++        out_pt = np.array([rx, ry, rz]) + n_out * 0.13
++        out_pt[2] = wall_z + 0.06
++        stand = np.array([rx, ry, rz]) + n_out * 0.13
++        stand[2] = wall_z
++        over = out_pt
++        try:
++            pre = self._goto((float(out_pt[0]), float(out_pt[1]), float(out_pt[2])), pitch=90.0,
++                             yaw=yaw_level, grip="open", speed=speed)
++            steps += pre.steps
++            low = self._goto((float(stand[0]), float(stand[1]), float(stand[2])), pitch=90.0,
++                             yaw=yaw_level, speed=speed)
++            steps += low.steps
++            tipped = self._goto((float(stand[0]), float(stand[1]), float(stand[2])), pitch=0.0,
++                                yaw=yaw_level, speed=speed)
++            steps += tipped.steps
++            if not tipped.reached and float(tipped.err_mm) > 15.0:
++                # tipping the wrist level at the wall loses 5 cm of position: the level hand cannot be
++                # placed on a 2.7 mm wall, so do not close on air and call it an empty grasp
++                self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, tuple(stand), "IK_FAIL"))
++                return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                               phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                               requested_pose=tuple(float(v) for v in stand),
++                                               actual_pose=tuple(round(float(v), 4)
++                                                                 for v in self._tcp()[:3, 3]),
++                                               pose_error={"mm": round(float(tipped.err_mm), 1),
++                                                           "deg": round(float(tipped.err_deg), 1)},
++                                               measurement_quality=q, failure_type="IK_FAIL",
++                                               detail=f"tipping the hand level at the wall lost "
++                                                      f"{tipped.err_mm:.0f} mm of position: the level hand "
++                                                      "cannot be placed on a thin wall",
++                                               notes=notes, keyframe_ids=keyframes,
++                                               steps_left=self._left()))
++        except CallFailed as exc:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, tuple(over), "IK_FAIL"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           requested_pose=tuple(float(v) for v in over),
++                                           actual_pose=tuple(round(float(v), 4) for v in self._tcp()[:3, 3]),
++                                           measurement_quality=q, failure_type="IK_FAIL",
++                                           detail=f"side pre-grasp: {str(exc).splitlines()[0]}",
++                                           notes=notes, keyframe_ids=keyframes, steps_left=self._left()))
++        if False:
++            pass
++        keyframes += self._sk_keyframe("side_pre")
++        self.sk_phase.note("C3_PREGRASP_REACHED", "side pinch stance")
++        # approach along the normal to the wall
++        touch = np.array([rx, ry, rz]) + n_out * 0.004
++        touch[2] = rz + 0.002
++        try:
++            near = self._goto((float(touch[0]), float(touch[1]), float(touch[2])), pitch=0.0,
++                              yaw=yaw_level, speed=speed)
++            steps += near.steps
++        except CallFailed as exc:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, tuple(touch), "BLOCKED"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           requested_pose=tuple(float(v) for v in touch),
++                                           actual_pose=tuple(round(float(v), 4) for v in self._tcp()[:3, 3]),
++                                           measurement_quality=q, failure_type="BLOCKED",
++                                           detail=f"side approach: {str(exc).splitlines()[0]}",
++                                           notes=notes, keyframe_ids=keyframes, steps_left=self._left()))
++        keyframes += self._sk_keyframe("side_at")
++        before_meas = None
++        try:
++            before_meas = scene.measure(thing, cams="auto")
++        except Exception:  # noqa: BLE001
++            pass
++        try:
++            grip = self._gripper("close")
++        except CallFailed as exc:
++            notes.append(f"close: {str(exc).splitlines()[0][:60]}")
++            grip = None
++        if grip is not None:
++            steps += grip.steps
++        if not self.holding:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, tuple(touch), "EMPTY_GRASP"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="EMPTY", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           requested_pose=tuple(float(v) for v in touch),
++                                           actual_pose=tuple(round(float(v), 4) for v in self._tcp()[:3, 3]),
++                                           gripper_state=f"closed, {100 * (grip.width_m if grip else 0):.1f} cm",
++                                           measurement_quality=q, failure_type="EMPTY_GRASP",
++                                           detail="closed on the wall and held nothing",
++                                           notes=notes, keyframe_ids=keyframes, steps_left=self._left()))
++        # lift straight up, keeping the level attitude, then verify visually
++        tcp_before = np.asarray(self._tcp()[:3, 3], float)
++        try:
++            lift = self._goto((float(tcp_before[0]), float(tcp_before[1]), float(tcp_before[2]) + 0.09),
++                              pitch=0.0, yaw=yaw_level, speed=speed)
++            steps += lift.steps
++        except CallFailed as exc:
++            notes.append(f"lift: {str(exc).splitlines()[0][:60]}")
++        keyframes += self._sk_keyframe("side_lift")
++        after_meas = None
++        try:
++            after_meas = scene.measure(thing, cams="auto")
++        except Exception:  # noqa: BLE001
++            pass
++        ok, detail = self._verify_lift(
++            None if before_meas is None or not before_meas.found else
++            (before_meas.center, tcp_before),
++            None if after_meas is None or not after_meas.found else
++            (after_meas.center, np.asarray(self._tcp()[:3, 3], float)))
++        notes.append(f"lift check: {detail}")
++        if ok is None:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, tuple(touch), "PLACE_NOT_VERIFIED"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="UNVERIFIED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           measurement_quality=q, failure_type="PLACE_NOT_VERIFIED",
++                                           detail="held, but the lift could not be verified visually",
++                                           notes=notes, keyframe_ids=keyframes, steps_left=self._left()))
++        if not ok:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, tuple(touch), "SLIPPED"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="SLIPPED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           measurement_quality=q, failure_type="SLIPPED",
++                                           detail="the object did not follow the hand", notes=notes,
++                                           keyframe_ids=keyframes, steps_left=self._left()))
++        self.sk_phase.note("C4_OBJECT_HELD", f"T{thing.id} side pinch")
++        self.sk_held = thing
++        self.sk_held_size = None if thing.size is None else tuple(float(v) for v in thing.size)
++        self.sk_grasp_mode = "side_pinch"
++        self.sk_fail.note(None)
++        return self._sk_finish(Receipt(action="grasp_verified", status="HELD", obs_id=obs,
++                                       phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                       measurement_quality=q, steps_used=steps, notes=notes,
++                                       gripper_state=f"holding, {100 * (grip.width_m if grip else 0):.1f} cm",
++                                       keyframe_ids=keyframes, steps_left=self._left()))
++
++    def _grasp_inside_expand(self, target, *, speed, retry):
++        """Fingers down inside the wall, opening outward to press on it from within."""
++        obs = self._sk_obs_id()
++        scene = self._need_scene()
++        thing = scene.measure(target, cams="auto")
++        q = SK.thing_quality(thing)
++        if not thing.found:
++            return self._sk_finish(Receipt(action="grasp_verified", status="EMPTY", obs_id=obs,
++                                           phase=self.sk_phase.current, failure_type="GROUNDING_AMBIGUOUS",
++                                           detail="the object was not found", steps_left=self._left()))
++        rim, refusal = self._rim_for_grasp(thing, scene)
++        if rim is None:
++            return refusal
++        inner_d = 2 * (rim["radius_m"] - (rim["wall_thickness_m"] or 0))
++        stroke = float(self.finger_stroke_m)
++        notes = [f"inside expand: inner diameter {100 * inner_d:.1f} cm vs {100 * stroke:.1f} cm stroke"]
++        if inner_d > stroke * 0.92:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, None, "IK_FAIL"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           measurement_quality={"rim": rim}, failure_type="IK_FAIL",
++                                           detail=f"the inside is {100 * inner_d:.1f} cm across and the fingers "
++                                                  f"reach {100 * stroke:.1f} cm: they cannot press on both walls",
++                                           notes=notes, steps_left=self._left()))
++        cx, cy = rim["centre_xy"]
++        top = float(rim["rim_xyz"][2])
++        down_z = max(top - 0.030, 0.010)
++        steps = 0
++        keyframes: list = []
++        try:
++            pre = self._goto((float(cx), float(cy), top + 0.06), pitch=90.0, grip="open", speed=speed)
++            steps += pre.steps
++            into = self._goto((float(cx), float(cy), down_z), pitch=90.0, speed=speed)
++            steps += into.steps
++        except CallFailed as exc:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, (cx, cy, down_z), "IK_FAIL"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           measurement_quality=q, failure_type="IK_FAIL",
++                                           detail=f"inside approach: {str(exc).splitlines()[0]}",
++                                           notes=notes, keyframe_ids=keyframes, steps_left=self._left()))
++        keyframes += self._sk_keyframe("expand_in")
++        self.sk_phase.note("C3_PREGRASP_REACHED", "inside the rim")
++        before_meas = None
++        try:
++            before_meas = scene.measure(thing, cams="auto")
++        except Exception:  # noqa: BLE001
++            pass
++        try:
++            grip = self._gripper("open")
++        except CallFailed as exc:
++            notes.append(f"expand: {str(exc).splitlines()[0][:60]}")
++            grip = None
++        if grip is not None:
++            steps += grip.steps
++        notes.append(f"opened to {100 * (grip.width_m if grip else 0):.1f} cm")
++        tcp_before = np.asarray(self._tcp()[:3, 3], float)
++        try:
++            lift = self._goto((float(tcp_before[0]), float(tcp_before[1]), float(tcp_before[2]) + 0.09),
++                              pitch=90.0, speed=speed)
++            steps += lift.steps
++        except CallFailed as exc:
++            notes.append(f"lift: {str(exc).splitlines()[0][:60]}")
++        keyframes += self._sk_keyframe("expand_lift")
++        after_meas = None
++        try:
++            after_meas = scene.measure(thing, cams="auto")
++        except Exception:  # noqa: BLE001
++            pass
++        ok, detail = self._verify_lift(
++            None if before_meas is None or not before_meas.found else (before_meas.center, tcp_before),
++            None if after_meas is None or not after_meas.found else
++            (after_meas.center, np.asarray(self._tcp()[:3, 3], float)))
++        notes.append(f"lift check: {detail}")
++        if ok is None:
++            return self._sk_finish(Receipt(action="grasp_verified", status="UNVERIFIED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           measurement_quality=q, failure_type="PLACE_NOT_VERIFIED",
++                                           detail="held, but the lift could not be verified visually",
++                                           notes=notes, keyframe_ids=keyframes, steps_left=self._left()))
++        if not ok:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, None, "SLIPPED"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="SLIPPED", obs_id=obs,
++                                           phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                           measurement_quality=q, failure_type="SLIPPED",
++                                           detail="the object did not follow the hand", notes=notes,
++                                           keyframe_ids=keyframes, steps_left=self._left()))
++        self.sk_phase.note("C4_OBJECT_HELD", f"T{thing.id} inside expand")
++        self.sk_held = thing
++        self.sk_held_size = None if thing.size is None else tuple(float(v) for v in thing.size)
++        self.sk_grasp_mode = "inside_expand"
++        self.sk_fail.note(None)
++        return self._sk_finish(Receipt(action="grasp_verified", status="HELD", obs_id=obs,
++                                       phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                       measurement_quality=q, steps_used=steps, notes=notes,
++                                       keyframe_ids=keyframes, steps_left=self._left()))
++
+     def _held_offset(self, held):
+         """Where the held object sits relative to the grasp point, right now.
+ 
+@@ -718,6 +1028,7 @@ class VerifiedSkills:
+             pose[1] += grip_off[1]
+             pose[2] += grip_off[2]
+             placement["grasp_offset"] = [round(v, 4) for v in grip_off]
++            placement["grasp_offset_source"] = f"measured in the hand after a {getattr(self, 'sk_grasp_mode', 'top')} grasp"
+             notes.append(f"the object hangs {100 * grip_off[0]:+.1f}/{100 * grip_off[1]:+.1f} cm from the grasp "
+                          f"point and {100 * grip_off[2]:+.1f} cm above the fingertips: aiming the object, "
+                          "not the fingers")

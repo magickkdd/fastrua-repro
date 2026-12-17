@@ -1,0 +1,45 @@
+{
+ "phase": "P1c",
+ "question": "can this gripper hold the 9-10 cm bowls at their wall, so the spatial tasks stop failing at C4",
+ "modes": ["side_pinch", "inside_expand"],
+ "preflight": {
+  "wall_thickness_mm": [
+   {"bowl": "black bowl (spatial_t0 T1)", "outer_diameter_mm": 95.2, "fitted_rim_radius_mm": 53.8,
+    "wall_median_mm": 2.19, "wall_iqr_mm": [1.78, 2.32], "slices": 16},
+   {"bowl": "bowl (spatial_t0 T2)", "outer_diameter_mm": 96.1, "fitted_rim_radius_mm": 53.9,
+    "wall_median_mm": 2.20, "wall_iqr_mm": [1.91, 2.70], "slices": 16},
+   {"bowl": "black bowl (repeat)", "outer_diameter_mm": 95.1, "fitted_rim_radius_mm": 53.8,
+    "wall_median_mm": 2.18, "wall_iqr_mm": [1.78, 2.32], "slices": 16}
+  ],
+  "method": "back-projected depth of the rim band, circle fit, radial width per 16 azimuth slices",
+  "confidence": "medium-high (three captures agree within 0.02 mm; circle residuals < 1 mm)",
+  "inside_diameter_mm": 90.8,
+  "gripper_stroke_mm": 80.0,
+  "inside_expand_feasible": false,
+  "criterion": "D - 2t = 90.8 mm > 80 mm, so inside-expand cannot press on both walls of this bowl"
+ },
+ "reference": {
+  "model": "Fast-RUA-27B-RL 4-bit",
+  "same_tasks": true,
+  "seed": 0,
+  "strict_success": "10/10",
+  "note": "the ten tasks are completable in this environment; base-model failures are not task impossibility"
+ },
+ "canaries": [
+  {"mode": "side_pinch", "task": "libero_spatial_t0", "c4_verified": false, "strict_success": false,
+   "rim_radius_mm": 52.3, "rim_wall_mm": 2.7, "arc_coverage": 0.75,
+   "failure": "tipping the wrist from pitch 90 to 0 at the wall moved the grasp point 50 mm; a 2.7 mm wall needs ~3 mm accuracy"},
+  {"mode": "inside_expand", "task": "libero_spatial_t0", "c4_verified": false, "strict_success": false,
+   "failure": "refused before moving: inner diameter 99 mm vs 80 mm stroke"}
+ ],
+ "stop": {
+  "rule": "within two rounds C4 visual verification < 1/3, or the main failure is IK / arm-table collision",
+  "c4_verified": "0/2",
+  "dominant_failure": "IK_FAIL (level-tip 50 mm drift; inside reach short by 19 mm)",
+  "stopped": true,
+  "entered_p2": false
+ },
+ "conclusion": "not feasible with this gripper and wrist on this table; not a claim of physical impossibility",
+ "data_source": "base Qwen4-35B-A3B (local llama-server, port 8080) + Fast-RUA official harness, LIBERO-PRO, seed 0",
+ "not_done": ["no B-group run of the new modes", "no training", "no weight change", "no behaviour review"]
+}
