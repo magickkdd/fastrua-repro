@@ -1,0 +1,406 @@
+{
+ "p1b3": {
+  "n": 10,
+  "success": 1,
+  "infra": 1,
+  "infra_tasks": [
+   "libero_goal_t0"
+  ],
+  "placed": 1,
+  "judged": 6,
+  "agreement": 1.0,
+  "c6_to_c7": 1.0,
+  "grasps": 15,
+  "empty": 4,
+  "empty_rate": 0.267,
+  "lateral": {
+   "median": 0.0451,
+   "max": 0.0856
+  },
+  "vertical": {
+   "median": 0.0581,
+   "max": 0.1204
+  },
+  "wall": {
+   "min": 21.6,
+   "median": 31.2,
+   "max": 146.7
+  },
+  "lat_median": 1.29,
+  "lat_p95": 8.15,
+  "tokens": {
+   "prompt": 3706205,
+   "completion": 17569,
+   "cached": 3529991
+  },
+  "corrections": 0
+ },
+ "p1b3_excl_goal": {
+  "n": 9,
+  "success": 1,
+  "infra": 0,
+  "infra_tasks": [],
+  "placed": 1,
+  "judged": 6,
+  "agreement": 1.0,
+  "c6_to_c7": 1.0,
+  "grasps": 15,
+  "empty": 4,
+  "empty_rate": 0.267,
+  "lateral": {
+   "median": 0.0451,
+   "max": 0.0856
+  },
+  "vertical": {
+   "median": 0.0581,
+   "max": 0.1204
+  },
+  "wall": {
+   "min": 21.6,
+   "median": 28.4,
+   "max": 146.7
+  },
+  "lat_median": 1.25,
+  "lat_p95": 8.15,
+  "tokens": {
+   "prompt": 3172174,
+   "completion": 14192,
+   "cached": 3015821
+  },
+  "corrections": 0
+ },
+ "p1b2": {
+  "n": 10,
+  "success": 2,
+  "infra": 1,
+  "infra_tasks": [
+   "libero_goal_t0"
+  ],
+  "placed": 0,
+  "judged": 5,
+  "agreement": 0.6,
+  "c6_to_c7": null,
+  "grasps": 13,
+  "empty": 6,
+  "empty_rate": 0.462,
+  "lateral": {
+   "median": 0.035,
+   "max": 0.0572
+  },
+  "vertical": {
+   "median": 0.0192,
+   "max": 0.1526
+  },
+  "wall": {
+   "min": 15.5,
+   "median": 25.6,
+   "max": 146.4
+  },
+  "lat_median": 1.26,
+  "lat_p95": 13.33,
+  "tokens": {
+   "prompt": 3740059,
+   "completion": 18496,
+   "cached": 3594150
+  },
+  "corrections": 2
+ },
+ "p1b2_excl_goal": {
+  "n": 9,
+  "success": 2,
+  "infra": 0,
+  "infra_tasks": [],
+  "placed": 0,
+  "judged": 5,
+  "agreement": 0.6,
+  "c6_to_c7": null,
+  "grasps": 13,
+  "empty": 6,
+  "empty_rate": 0.462,
+  "lateral": {
+   "median": 0.035,
+   "max": 0.0572
+  },
+  "vertical": {
+   "median": 0.0192,
+   "max": 0.1526
+  },
+  "wall": {
+   "min": 15.5,
+   "median": 22.8,
+   "max": 146.4
+  },
+  "lat_median": 1.16,
+  "lat_p95": 13.33,
+  "tokens": {
+   "prompt": 3053425,
+   "completion": 12955,
+   "cached": 2925644
+  },
+  "corrections": 2
+ },
+ "per_task": {
+  "libero_spatial_t0": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 10,
+   "end": "episode_over",
+   "wall_s": 28.4,
+   "lat_median": 1.81,
+   "lat_p95": 7.74,
+   "tokens": {
+    "prompt": 122293,
+    "completion": 955,
+    "cached": 108620
+   },
+   "grasps": 1,
+   "empty": 1,
+   "blocked": 0,
+   "place_status": null,
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_spatial_t0_s0-20261217T030031"
+  },
+  "libero_spatial_t1": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 12,
+   "end": "episode_over",
+   "wall_s": 21.6,
+   "lat_median": 1.12,
+   "lat_p95": 2.3,
+   "tokens": {
+    "prompt": 145395,
+    "completion": 775,
+    "cached": 141141
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "place_status": "UNVERIFIED",
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_spatial_t1_s0-20261217T030100"
+  },
+  "libero_spatial_t2": {
+   "success": false,
+   "step": 209,
+   "step_limit": 220,
+   "turns": 15,
+   "end": "finish",
+   "wall_s": 22.8,
+   "lat_median": 0.87,
+   "lat_p95": 2.5,
+   "tokens": {
+    "prompt": 179320,
+    "completion": 805,
+    "cached": 175435
+   },
+   "grasps": 1,
+   "empty": 1,
+   "blocked": 0,
+   "place_status": null,
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_spatial_t2_s0-20261217T030122"
+  },
+  "libero_object_t0": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 22,
+   "end": "episode_over",
+   "wall_s": 42.5,
+   "lat_median": 1.32,
+   "lat_p95": 2.24,
+   "tokens": {
+    "prompt": 299625,
+    "completion": 1558,
+    "cached": 283923
+   },
+   "grasps": 2,
+   "empty": 0,
+   "blocked": 0,
+   "place_status": "UNVERIFIED",
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_object_t0_s0-20261217T030145"
+  },
+  "libero_object_t1": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 14,
+   "end": "episode_over",
+   "wall_s": 34.1,
+   "lat_median": 1.57,
+   "lat_p95": 8.15,
+   "tokens": {
+    "prompt": 172818,
+    "completion": 1226,
+    "cached": 158892
+   },
+   "grasps": 2,
+   "empty": 0,
+   "blocked": 0,
+   "place_status": "UNVERIFIED",
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_object_t1_s0-20261217T030228"
+  },
+  "libero_object_t2": {
+   "success": true,
+   "step": 153,
+   "step_limit": 280,
+   "turns": 9,
+   "end": "episode_over",
+   "wall_s": 21.6,
+   "lat_median": 0.88,
+   "lat_p95": 7.64,
+   "tokens": {
+    "prompt": 100839,
+    "completion": 481,
+    "cached": 89052
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "place_status": "PLACED",
+   "lateral": 0.0856,
+   "vertical": 0.1204,
+   "inside": true,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_object_t2_s0-20261217T030302"
+  },
+  "libero_goal_t0": {
+   "success": false,
+   "step": 138,
+   "step_limit": 300,
+   "turns": 28,
+   "end": "gateway_error",
+   "wall_s": 54.3,
+   "lat_median": 1.56,
+   "lat_p95": 3.16,
+   "tokens": {
+    "prompt": 534031,
+    "completion": 3377,
+    "cached": 514170
+   },
+   "grasps": 0,
+   "empty": 0,
+   "blocked": 0,
+   "place_status": null,
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [
+    "the gateway refused the request: 400 {\"error\": {\"code\": 400, \"message\": \"request (33374 tokens) exce"
+   ],
+   "record": "libero_goal_t0_s0-20261217T030324"
+  },
+  "libero_goal_t1": {
+   "success": false,
+   "step": 300,
+   "step_limit": 300,
+   "turns": 13,
+   "end": "episode_over",
+   "wall_s": 24.6,
+   "lat_median": 1.25,
+   "lat_p95": 2.96,
+   "tokens": {
+    "prompt": 159946,
+    "completion": 1084,
+    "cached": 155219
+   },
+   "grasps": 1,
+   "empty": 1,
+   "blocked": 0,
+   "place_status": null,
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_goal_t1_s0-20261217T030418"
+  },
+  "libero_10_t0": {
+   "success": false,
+   "step": 508,
+   "step_limit": 520,
+   "turns": 41,
+   "end": "finish",
+   "wall_s": 61.3,
+   "lat_median": 1.09,
+   "lat_p95": 1.76,
+   "tokens": {
+    "prompt": 688086,
+    "completion": 2323,
+    "cached": 675138
+   },
+   "grasps": 4,
+   "empty": 0,
+   "blocked": 3,
+   "place_status": "UNVERIFIED",
+   "lateral": null,
+   "vertical": null,
+   "inside": null,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_10_t0_s0-20261217T030443"
+  },
+  "libero_10_t1": {
+   "success": false,
+   "step": 318,
+   "step_limit": 520,
+   "turns": 60,
+   "end": "turn_limit",
+   "wall_s": 146.7,
+   "lat_median": 1.57,
+   "lat_p95": 2.68,
+   "tokens": {
+    "prompt": 1303852,
+    "completion": 4985,
+    "cached": 1228401
+   },
+   "grasps": 2,
+   "empty": 1,
+   "blocked": 0,
+   "place_status": "DROPPED_OUTSIDE",
+   "lateral": 0.0047,
+   "vertical": -0.0041,
+   "inside": true,
+   "on": null,
+   "corrections": 0,
+   "infra": [],
+   "record": "libero_10_t1_s0-20261217T030545"
+  }
+ }
+}

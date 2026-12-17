@@ -42,6 +42,59 @@
 
 视频叠加：任务名/模型配置（基础 Qwen4-35B-A3B + Fast-RUA Harness）/结果（成功/失败）、模型回复、Python 工具调用、仿真画面（agentview + wrist）。
 
+## P1 / P1b：把 goto/gripper 升级为可验证原子技能
+
+数据全部来自本机 `Qwen4-35B-A3B`（llama-server，8080，未后训练）配 Fast-RUA 官方 harness，LIBERO-PRO，
+seed 0，每任务 1 次。没有训练、没有改模型权重、没有改成功谓词/评估器/任务配置。
+
+### 做了什么
+
+| 轮次 | 改动 | 文件 |
+|---|---|---|
+| P1 | 五个可验证技能：`find_grounded` / `measure_verified` / `goto_guarded` / `grasp_verified` / `place_verified`；统一回执（obs_id、phase、target_id、status、pose、pose_error、gripper_state、measurement_quality、steps_used、failure_type、recovery_options、keyframe_ids）；C0–C7 阶段；失败签名（两次给建议、三次拒绝为 `NO_PROGRESS`）；剩余 30% 步数提示 | `benches/skills.py`、`benches/verified.py`、`benches/results.py`、`benches/libero/{host,proxy,session}.py`、`prompts/libero/{03_api,06_checking}.md` |
+| P1b r2 | 放置瞄准：从指令解析目标语义与物体数，测量容器内底/壁高/开口或平面顶面，按被夹物体自身高度算 `place_pose`，报告 `lateral/vertical/orientation + inside/on`；一次 1–2 cm 定向修正 | `benches/place_aim.py` |
+| P1b r3 | 验收按目标类型（容器看开口与内底/壁高关系，平面看是否贴面），取消固定 5 cm 纵向阈值；释放后重测的尺寸可信性检查；非放置任务（`goal_t0`）返回 `NOT_A_PLACEMENT` | 同上 |
+| P1b r4 | 任务级 `objects_placed / n_objects`；上下文预算（图像 6 张 + 文本 40k 字符折叠）；宽物件的沿壁抓取；内底推断值不再用于判穿底（4 mm + 10 mm 滞回） | `benches/verified.py`、`runtime/{conversation,episode}.py` |
+
+完整 diff 见 `patches/0001-p1-p1b-verified-skills-and-placement-aiming.patch`（13 个文件，含未跟踪的新文件，
+可直接 `git apply` 到官方 Fast-RUA `ff50c036` 之上）。
+
+### 四轮结果（10 任务，seed 0，各 1 次）
+
+| 指标 | A：原 harness | P1 | P1b r2 | P1b r3 | P1b r4 |
+|---|---|---|---|---|---|
+| 严格成功 | 0/10 | 1/10 | 2/10 | 1/10 | 1/10 |
+| 空抓率 | — | 16.7 % | 46.2 % | 26.7 % | 55.6 % |
+| C6 与谓词一致率 | — | — | 60 % | 100 % (6/6) | 50 % (2/4) |
+| 墙钟 min/med/max (s) | 29.4/56.6/501.2 | 21.8/61.1/113.1 | 15.5/25.6/146.4 | 21.6/31.2/146.7 | 16.1/39.1/441.0 |
+| 单轮延迟 med/P95 (s) | 1.48/7.13 | 1.52/8.34 | 1.26/13.33 | 1.29/8.15 | 1.42/17.35 |
+| 基础设施错误 | 0 | 0 | 1 | 1 | 0 |
+
+各轮明细与逐任务表：`results/p1_b/`、`results/p1b_b3/`、`results/p1b_b5/`、`results/p1b_b6/`
+（每个目录只有 `summary.md`、`summary.json` 与报告，不含逐 episode 记录）。
+
+### 已知卡点
+
+1. **宽碗超出夹爪行程（当前主要失败原因）。** 失败的碗宽 9–10 cm，Panda 夹爪张开 8 cm。从中心下爪两只
+   指都在碗内，从沿下爪两只指都在壁外，闭合都夹空。已试并测量过四种下降策略（分段下降、短停后直下、
+   侧移 2 cm、沿壁瞄准），没有一种能稳定抓住；这不是宏能修的，需要侧向水平夹持（新能力）或承认该夹爪
+   抓不了这类碗。
+2. **单次放置 ≠ 任务完成。** `libero_10_t0` 要把两件物体放进筐，第一件放得很准（1.1 cm）后耗尽步数抓
+   第二件。r4 已加 `objects_placed / n_objects`，报告里单次放置成功率与任务完成率分开列。
+3. **一致率样本太薄。** r3 的 100%（6/6）与 r4 的 50%（2/4）都不稳：判定样本只有 4–6 个，且
+   `object_t2` 出现“成功但检查判 UNVERIFIED”（罐子弹进筐）。需要更多种子才能谈一致率。
+4. **`goal_t0` 不是放置任务**（“打开中层抽屉”）。r4 已把上下文压到 15.6k tokens 让它能正常跑完，
+   但它没有抽屉 affordance，仍会失败。
+
+### 下一步计划
+
+1. 侧向水平夹持（手爪旋转 90° 从侧面捏碗壁），这是唯一能覆盖 9–10 cm 碗的方向；实现前先在同一三个
+   spatial 任务上验证抓取率。
+2. 任务级完成度接入决策：让 `place_verified` 的 `objects_placed / n_objects` 影响预算提示，避免把步数
+   全花在第二件物体上。
+3. 一致率需要配对多种子（每任务 3 seed）才有意义，单 seed 的 10 次只作筛查。
+4. 上述三项达标前不进入 P2、不采 teacher 数据。
+
 ## 目录结构
 
 ```

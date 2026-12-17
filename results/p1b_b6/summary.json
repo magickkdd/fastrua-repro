@@ -1,0 +1,294 @@
+{
+ "p1b4": {
+  "n": 10,
+  "success": 1,
+  "infra": 0,
+  "infra_tasks": [],
+  "judged": 4,
+  "placed_calls": 1,
+  "agreement": 0.5,
+  "grasps": 9,
+  "empty": 5,
+  "empty_rate": 0.556,
+  "wall": {
+   "min": 16.1,
+   "median": 39.1,
+   "max": 441.0
+  },
+  "lat_median": 1.42,
+  "lat_p95": 17.35,
+  "tokens": {
+   "prompt": 3530023,
+   "completion": 20095,
+   "cached": 2864671
+  }
+ },
+ "p1b3": {
+  "n": 10,
+  "success": 1,
+  "infra": 1,
+  "infra_tasks": [
+   "libero_goal_t0_s0-20261217T030324"
+  ],
+  "judged": 6,
+  "placed_calls": 2,
+  "agreement": 1.0,
+  "grasps": 15,
+  "empty": 4,
+  "empty_rate": 0.267,
+  "wall": {
+   "min": 21.6,
+   "median": 31.2,
+   "max": 146.7
+  },
+  "lat_median": 1.29,
+  "lat_p95": 8.15,
+  "tokens": {
+   "prompt": 3706205,
+   "completion": 17569,
+   "cached": 3529991
+  }
+ },
+ "per_task": {
+  "libero_spatial_t0": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 14,
+   "end": "episode_over",
+   "wall_s": 26.0,
+   "lat_median": 1.21,
+   "lat_p95": 2.57,
+   "tokens": {
+    "prompt": 168797,
+    "completion": 1234,
+    "cached": 164331
+   },
+   "grasps": 1,
+   "empty": 1,
+   "slipped": 0,
+   "place_status": null,
+   "placed": 0,
+   "task_objects": null,
+   "task_n": null,
+   "infra": [],
+   "record": "libero_spatial_t0_s0-20261217T101635"
+  },
+  "libero_spatial_t1": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 9,
+   "end": "episode_over",
+   "wall_s": 19.1,
+   "lat_median": 1.22,
+   "lat_p95": 2.33,
+   "tokens": {
+    "prompt": 104968,
+    "completion": 683,
+    "cached": 101573
+   },
+   "grasps": 1,
+   "empty": 0,
+   "slipped": 0,
+   "place_status": "UNVERIFIED",
+   "placed": 0,
+   "task_objects": 0,
+   "task_n": 1,
+   "infra": [],
+   "record": "libero_spatial_t1_s0-20261217T101701"
+  },
+  "libero_spatial_t2": {
+   "success": false,
+   "step": 193,
+   "step_limit": 220,
+   "turns": 9,
+   "end": "finish",
+   "wall_s": 17.3,
+   "lat_median": 1.29,
+   "lat_p95": 2.05,
+   "tokens": {
+    "prompt": 100498,
+    "completion": 527,
+    "cached": 97601
+   },
+   "grasps": 1,
+   "empty": 0,
+   "slipped": 0,
+   "place_status": "PLACED",
+   "placed": 1,
+   "task_objects": 1,
+   "task_n": 1,
+   "infra": [],
+   "record": "libero_spatial_t2_s0-20261217T101720"
+  },
+  "libero_object_t0": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 8,
+   "end": "episode_over",
+   "wall_s": 16.1,
+   "lat_median": 1.28,
+   "lat_p95": 2.23,
+   "tokens": {
+    "prompt": 90131,
+    "completion": 521,
+    "cached": 87057
+   },
+   "grasps": 1,
+   "empty": 1,
+   "slipped": 0,
+   "place_status": null,
+   "placed": 0,
+   "task_objects": null,
+   "task_n": null,
+   "infra": [],
+   "record": "libero_object_t0_s0-20261217T101738"
+  },
+  "libero_object_t1": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 27,
+   "end": "episode_over",
+   "wall_s": 72.5,
+   "lat_median": 1.54,
+   "lat_p95": 13.07,
+   "tokens": {
+    "prompt": 392164,
+    "completion": 2213,
+    "cached": 358618
+   },
+   "grasps": 1,
+   "empty": 1,
+   "slipped": 0,
+   "place_status": null,
+   "placed": 0,
+   "task_objects": null,
+   "task_n": null,
+   "infra": [],
+   "record": "libero_object_t1_s0-20261217T101754"
+  },
+  "libero_object_t2": {
+   "success": true,
+   "step": 151,
+   "step_limit": 280,
+   "turns": 8,
+   "end": "episode_over",
+   "wall_s": 16.5,
+   "lat_median": 1.27,
+   "lat_p95": 2.42,
+   "tokens": {
+    "prompt": 87610,
+    "completion": 545,
+    "cached": 85182
+   },
+   "grasps": 1,
+   "empty": 0,
+   "slipped": 0,
+   "place_status": "UNVERIFIED",
+   "placed": 0,
+   "task_objects": 0,
+   "task_n": 1,
+   "infra": [],
+   "record": "libero_object_t2_s0-20261217T101907"
+  },
+  "libero_goal_t0": {
+   "success": false,
+   "step": 300,
+   "step_limit": 300,
+   "turns": 57,
+   "end": "episode_over",
+   "wall_s": 441.0,
+   "lat_median": 8.02,
+   "lat_p95": 16.69,
+   "tokens": {
+    "prompt": 1156863,
+    "completion": 6541,
+    "cached": 808469
+   },
+   "grasps": 0,
+   "empty": 0,
+   "slipped": 0,
+   "place_status": null,
+   "placed": 0,
+   "task_objects": null,
+   "task_n": null,
+   "infra": [],
+   "record": "libero_goal_t0_s0-20261217T101923"
+  },
+  "libero_goal_t1": {
+   "success": false,
+   "step": 300,
+   "step_limit": 300,
+   "turns": 20,
+   "end": "episode_over",
+   "wall_s": 52.3,
+   "lat_median": 1.56,
+   "lat_p95": 2.02,
+   "tokens": {
+    "prompt": 278194,
+    "completion": 1587,
+    "cached": 254471
+   },
+   "grasps": 1,
+   "empty": 1,
+   "slipped": 0,
+   "place_status": null,
+   "placed": 0,
+   "task_objects": null,
+   "task_n": null,
+   "infra": [],
+   "record": "libero_goal_t1_s0-20261217T102645"
+  },
+  "libero_10_t0": {
+   "success": false,
+   "step": 517,
+   "step_limit": 520,
+   "turns": 34,
+   "end": "finish",
+   "wall_s": 261.8,
+   "lat_median": 2.3,
+   "lat_p95": 17.35,
+   "tokens": {
+    "prompt": 528011,
+    "completion": 2975,
+    "cached": 374915
+   },
+   "grasps": 2,
+   "empty": 1,
+   "slipped": 0,
+   "place_status": "UNVERIFIED",
+   "placed": 0,
+   "task_objects": 0,
+   "task_n": 2,
+   "infra": [],
+   "record": "libero_10_t0_s0-20261217T102737"
+  },
+  "libero_10_t1": {
+   "success": false,
+   "step": 520,
+   "step_limit": 520,
+   "turns": 37,
+   "end": "episode_over",
+   "wall_s": 158.3,
+   "lat_median": 2.08,
+   "lat_p95": 10.81,
+   "tokens": {
+    "prompt": 622787,
+    "completion": 3269,
+    "cached": 532454
+   },
+   "grasps": 0,
+   "empty": 0,
+   "slipped": 0,
+   "place_status": null,
+   "placed": 0,
+   "task_objects": null,
+   "task_n": null,
+   "infra": [],
+   "record": "libero_10_t1_s0-20261217T103159"
+  }
+ }
+}

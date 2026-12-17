@@ -1,0 +1,2393 @@
+diff --git a/FASTRUA_IMPROVEMENT_PLAN.md b/FASTRUA_IMPROVEMENT_PLAN.md
+new file mode 100644
+index 0000000..a83bd75
+--- /dev/null
++++ b/FASTRUA_IMPROVEMENT_PLAN.md
+@@ -0,0 +1,230 @@
++# 一页结论
++
++**推荐路线：先做 P1 增强 harness，再做 P2 的 Qwen4-35B-A3B QLoRA 蒸馏；不做单卡 RL。**
++
++核心判断：基础模型的主要问题不是格式，也不是单轮推理太短，而是**“测量—动作—结果验证—失败恢复”没有闭环**。公开结果中，基础模型累计 325 个决策轮，27B-RL 只有 84 轮；但两者平均每轮 completion 分别约 94、98 tokens。真正的差距是工具协调和恢复效率，不是单纯压缩思维长度。
++
++具体路线：
++
++1. **P1：把 `goto/gripper` 升级为可验证原子技能。**重点解决空抓、碰撞后重复前进、已抓取但未放置、无效感知循环。
++2. **P2：用同一增强 harness 收集 27B-RL teacher 数据，蒸馏到本地已部署的 Qwen4-35B-A3B。**不换模型规模，D-B 即纯 SFT 增量；不要只用现有 10 条成功轨迹：它们总共只有 84 个 decision turns，不足以训练。
++3. **最低项目门槛：**
++   - PoC：B 在原有 10 任务、seed 0 上至少 **2/10**，且成功来自至少两个 suite。
++   - 正式：每模型至少 30 个配对 episode，B 达到 **20%**；D 达到 **30% 且比 B 高至少 10 个百分点**。
++   - P1 两轮迭代后仍 `<3/30`，或 P2 完整训练后只比 B 高 `<5` 个百分点，就停止该路线。
++
++注意：`libero_10_t0` 的基础模型运行是 `gateway_error`，应保留为失败，同时单独报告基础设施错误，不能拿它证明某类模型能力缺失。
++
++以下诊断基于公开结果表和配置；私有逐轮 transcript 未读取，因此归因排序需要通过 P1 自动诊断验证。
++
++---
++
++## 1. 失败归因：什么该由 SFT、RL、harness 修
++
++| 瓶颈 | 当前判断与证据 | 主要修复手段 |
++|---|---|---|
++| 格式/schema | **最不像主因**。大量 `find/measure/goto/gripper` 已实际执行 | harness 做 AST/schema 校验；SFT 学统一输出，不需要 RL |
++| 空间测量 | `spatial_t0` 多次空抓；存在反复测量但仍接近失败 | **harness 主修**：测量质量、腕部重测、接近位姿；SFT 学何时重测 |
++| 视觉 grounding | `find` 高频调用，可能选错候选或在遮挡下反复识别 | harness 返回候选与歧义；SFT+VQA 保持视觉能力；RL 不划算 |
++| 规划长度/状态跟踪 | 长任务 33–55 轮仍失败，teacher 通常 5–18 轮完成 | **SFT 主修**任务分解和阶段推进；RL 才用于进一步泛化 |
++| 执行 | 空抓、`Move BLOCKED`、已搬到篮筐上方却耗尽步数 | **harness 主修**为 guarded motion、抓取/放置验证；不要指望 RL 修 IK |
++| 错误恢复 | 重复碰撞、重复空抓、重复无新信息感知 | harness 负责检测和提供选项；SFT 教恢复模式；RL 只修剩余开放场景恢复 |
++
++已有自动结果明确显示：空抓、步数耗尽和接近抽屉时被阻挡都存在，因此不能笼统归结为“视觉差”或“规划差”。
++
++---
++
++## 2. P1：harness-only + 自动诊断增强
++
++### 2.1 新增或增强的工具
++
++- **`find_grounded(description, view)`**
++  - 返回多个候选：`target_id、mask_score、bbox、visible_ratio、depth_valid_ratio、ambiguity`。
++  - 低置信度不强行给唯一目标，返回 `REOBSERVE_REQUIRED`。
++
++- **`measure_verified(target_id, view, prior=None)`**
++  - 返回位置、尺寸、测量来源、有效深度比例、跨视角误差和 `quality`。
++  - 质量不足时建议腕部重测，而不是继续输出一个看似精确的坐标。
++
++- **`goto_guarded(pose, approach)`**
++  - 执行前检查 IK、关节限位和可达性。
++  - 回执区分 `IK_FAIL / UNREACHABLE / BLOCKED / POSE_NOT_REACHED / OK`。
++  - 同时返回请求位姿、实际位姿、残差和消耗步数。
++
++- **`grasp_verified(target_id, approach)`**
++  - 原子流程：预抓取→接近→闭合→抬升→验证。
++  - 返回 `HELD / EMPTY / SLIPPED / BLOCKED`。
++  - 空抓只允许宏内部**自动腕部重测并重试一次**；再次失败交还模型，避免 harness 替模型完成任务。
++
++- **`place_verified(target_id, receptacle_id, offset)`**
++  - 原子流程：预放置→下降→释放→后退→重新观察。
++  - 返回 `PLACED / NOT_RELEASED / DROPPED_OUTSIDE / BLOCKED / UNVERIFIED`。
++  - 放置验证使用可部署的图像、测量和夹爪信号；仿真真值只用于离线标注。
++
++### 2.2 统一回执
++
++每次调用至少记录：
++
++```text
++obs_id, phase, target_id, action, status
++requested_pose, actual_pose, pose_error
++gripper_state, measurement_quality
++steps_used, decision_latency, remaining_budget
++failure_type, recovery_options, keyframe_ids
++```
++
++`failure_type` 固定为：
++
++```text
++FORMAT, GROUNDING_AMBIGUOUS, MEASURE_LOW_QUALITY,
++IK_FAIL, BLOCKED, EMPTY_GRASP, SLIPPED,
++PLACE_NOT_VERIFIED, NO_PROGRESS, BUDGET, INFRA
++```
++
++### 2.3 自动检查点和无进展检测
++
++阶段检查点：
++
++```text
++C0 VALID_CALL
++C1 TARGET_GROUNDED
++C2 TARGET_MEASURED
++C3 PREGRASP_REACHED
++C4 OBJECT_HELD
++C5 TRANSPORTED
++C6 PLACEMENT_VERIFIED
++C7 TASK_SUCCESS
++CX RECOVERED_AFTER_FAILURE
++```
++
++- 每次状态变化自动保存前后关键帧。
++- 用 `(phase, target_id, 量化位姿, failure_type)` 生成失败签名。
++- 同一签名连续两次：回执加入“腕部重测、改变接近方向、先后退”等通用选项。
++- 连续三次：拒绝执行完全相同的动作，返回 `NO_PROGRESS`。
++- 剩余 30% 步数时明确提示进入放置/验证阶段，避免无限感知。
++
++```python
++for turn in range(MAX_TURNS):
++    reply = model(observation, receipts, budget)
++    calls = parse_and_validate(reply)
++
++    for call in calls:
++        before = snapshot()
++        result = guarded_dispatch(call)
++        after = snapshot()
++
++        receipt = diagnose(before, result, after)
++        receipt.recovery_options = recovery_policy(receipt)
++        log_event(receipt)
++        save_transition_keyframes(before, after, receipt)
++
++        if repeated_failure(receipt, times=3):
++            block_identical_retry(receipt)
++
++    if evaluator_terminal_success():  # 只用于评分，不回灌模型
++        break
++```
++
++---
++
++## 3. P2：27B-RL teacher → Qwen4-35B-A3B SFT
++
++### 数据来源与拒绝采样
++
++- **学生模型：Qwen4-35B-A3B（本地 8080 已部署）。**A/B 的 baseline 就是它，蒸馏后 D 与 B 同模型同 harness，`D-B` 是纯训练增量，不引入换模型变量，也省掉新部署。代价是 24GB 显存需要激进 CPU offload、训练更慢，本机 125GB 内存可承受。
++- **不换规模的收益：**原方案需额外 `D0 = 9B base + 增强 harness` 才能拆出 SFT 收益；现在 `D0 = B`，可直接归因。
++- **训练环境：与 D 完全相同的增强 harness。**
++- **任务来源：非评测 LIBERO/LIBERO-PRO 任务、布局和种子。**现有 10 个评测任务全部排除，并做近重复任务检查。
++- 每个初始状态最多采样 4 次：
++  - 只保留最终严格成功的完整轨迹；
++  - 优先保留最短成功轨迹；
++  - 若发生空抓、阻挡后最终成功，保留其恢复段；
++  - 不把纯失败轨迹当 SFT 目标。
++- 目标规模：
++  - PoC：40–60 个成功 episode，至少 400 个 robot turns；
++  - 正式：400–600 个成功 episode，约 4k–6k robot turns；
++  - 单任务数据占比不超过 10%，并按 suite、技能、是否恢复分层。
++- VQA 与 robot 样本约 1:1，分别归一化 loss；robot 使用非思考空 thinking block，VQA 保留思考格式。
++
++### 单卡 QLoRA 配置（Qwen4-35B-A3B，激进 CPU offload）
++
++- 量化：NF4 4-bit、double quant、BF16 compute。
++- LoRA：`r=16, alpha=32, dropout=0.05`。
++- 作用层：语言层 attention 与 MLP linear。**冻结** embedding、lm_head、视觉塔、MoE router 与 gate。
++- 只对**非专家（shared/dense）路径**挂 LoRA；专家层保持冻结，避免 35B-A3B 的专家权重吃满显存。若 PoC 显示容量不足，再对 top-k 专家加 LoRA，但必须单独记录配置。
++- `micro_batch=1，grad_accum=16`，有效 batch 16。
++- `lr=1e-4`，cosine，warmup 3%，8-bit AdamW。
++- gradient checkpointing、FlashAttention2、chunked/fused cross-entropy。
++- **CPU offload 默认全开**：optimizer state offload、param offload、activation offload；`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`。
++- PoC：4k context、4–6 图、100–150 optimizer steps。
++- 正式：优先 8k context；约 1000 steps，数据达到 6k+6k turns 时最多 1500 steps、2 epochs。
++- 只对 response/tool-call tokens 计算 robot SFT loss。
++
++**资源估计（单卡 4090D 24GB + 125GB 内存，全 offload）：**
++
++- 显存目标 **≤22GB**，允许长时间贴顶；内存预计 **40–70GB**，本机可承受。
++- PoC 训练约 **12–24 小时**（比 9B 慢 3–5 倍）；正式训练约 **3–5 天**。
++- teacher 数据收集另需 PoC **3–5 小时**、正式 **25–45 小时**；数据生成仍是主要瓶颈。
++- **降级顺序（仅 OOM 时）**：8k→4k context → 减图 6→4 → 减 LoRA 层 → 最后才考虑换 9B。每降一级都要记录；换 9B 必须标注“同时改变模型规模”，不能宣称纯 SFT 收益。
++
++**最低效果门槛：**30 个配对 episode 上，D 成功率至少 30%、比 B 高至少 10 个百分点；有效调用率至少 95%，单轮 P95 不超过 5 秒，且不增加原步数/轮数预算。
++
++---
++
++## 4. 实验矩阵与停止标准
++
++| 组别 | 模型与 harness | 作用 |
++|---|---|---|
++| A | 基础 Qwen4-35B-A3B + 原 harness | 已有基线 |
++| B | 基础 Qwen4-35B-A3B + 增强 harness | 测量 P1 净收益 |
++| C | 27B-RL-4bit + 原 harness | 参考上界，不是同基座消融 |
++| D | Qwen4-35B-A3B + teacher-SFT + 增强 harness | 测量 SFT 净收益（与 B 同模型同 harness） |
++
++- **任务：**沿用现有 10 个任务；步数、轮数、图像、SAM3、非思考模式保持一致。
++- **配对：**相同任务、环境 seed、初始布局一一对应；模型采样种子固定并记录。
++- **次数：**
++  - seed 0 的 10 次只用于筛查；
++  - 最低确认：每任务 3 个 seed，即每组 30 次，共 120 次；
++  - 推荐每任务 5 个 seed。
++- **主指标：**严格 simulator terminal success。
++- **次指标：**C1–C6 到达率、空抓率、阻挡率、恢复成功率、无进展循环数、步数、决策轮、墙钟时间、单轮延迟 P50/P95、prompt/completion tokens、infra error。
++- **比较：**B−A 是 harness 收益；**D−B 是纯 SFT 收益**（D 与 B 同模型同 harness，无需额外 D0）；C 只作参考。若中途被迫换 9B，则必须补跑 D0，结论降级为“整体方案收益”。
++- 基础设施错误在主表仍记失败，同时另给 valid-run 敏感性分析，不能静默删除。
++
++**放弃标准：**
++
++- P1 两轮后 B `<3/30`，且 C4 抓取、C6 放置均无改善：停止 harness-only。
++- teacher 在训练任务上采样 4 次后成功率仍低于 50%：先修部署/数据环境，不开始训练。
++- D 完整训练后 `<20%`，或相对 B 提升 `<5` 个百分点：停止扩大 SFT。
++- D 只在单一 suite 成功，或 VQA 保留测试下降超过 5 个百分点：不宣称通用改进。
++
++---
++
++## 5. 1–2 天 PoC 与完整风险
++
++**Day 1：P1**
++
++1. 上午：加入统一回执、检查点、关键帧和无进展检测。
++2. 下午：实现 `goto_guarded、grasp_verified、place_verified`。
++3. 先跑 `spatial_t0、object_t0、goal_t0` 三个金丝雀任务，只允许一轮针对性修正。
++4. 晚上跑 B 的 10 任务 seed 0；达到 2/10 才进入正式数据采集。
++
++**Day 2：P2 小型冒烟**
++
++1. 用增强 harness 收集 40–60 个非评测成功 episode。
++2. 构造约 400 robot turns + 等量 VQA，训练 100–150 steps。
++3. 先检查有效调用率和三个金丝雀任务，再决定是否跑完整 10 任务。
++4. PoC 的 D 主要用于验证数据与训练链路，**不能把冒烟结果当最终成功率**。
++
++主要风险：
++
++- **数据泄漏/领域优势：**teacher 已在 LIBERO 做过 RL，结论只能是蒸馏与 harness 改进，不能称零样本泛化。
++- **特权信息泄漏：**成功谓词和仿真物体真值不得进入模型回执。
++- **harness 过度代打：**原子技能不能包含任务级脚本；报告自动重试次数和 harness 介入率。
++- **拒绝采样偏科：**只保留简单成功轨迹会削弱恢复能力，必须分层并保留成功后恢复段。
++- **训练/部署上下文不一致：**训练图像裁剪、历史压缩规则必须与 B/D 评测一致。
++- **35B-A3B offload 吞吐：**全 offload 下每步可能数分钟，先用 20 steps 实测吞吐再定 steps 上限，不要按 9B 经验排期。
++- **MoE 专家未训练：**只训非专家路径可能容量不足；若 PoC loss 不降，再加专家 LoRA 并单独记录。
++- **OOM 与时间失控：**先用 20 steps 测显存和吞吐，再决定 8k、offload 或退回 4B。
++- **小样本假提升：**10 任务单次结果只作筛查，正式结论必须基于配对多 seed。
++- **因果归因混淆：**A/C 基座不同，只能作参考；B/D 已同模型同 harness，D−B 可归因。一旦降级换 9B，该归因失效，必须补 D0 并降级结论。
+diff --git a/harness/prompts/libero/03_api.md b/harness/prompts/libero/03_api.md
+index 9e0c6e8..bfd35ac 100644
+--- a/harness/prompts/libero/03_api.md
++++ b/harness/prompts/libero/03_api.md
+@@ -1,5 +1,29 @@
+ # 3. The `robot` API
+ 
++## Start here: pick and place with the verified skills
++
++For a pick-and-place, use these five calls and read their `.status`. They check themselves; the
++low-level calls further down are for what they do not cover (opening a drawer, pressing, arcs).
++
++```python
++r = robot.find_grounded('agentview', 'black bowl')   # r.status: OK or REOBSERVE_REQUIRED
++if r.ok:
++    m = robot.measure_verified('black bowl')         # m.status: OK or REOBSERVE_REQUIRED
++    g = robot.grasp_verified('black bowl')           # g.status: HELD / EMPTY / SLIPPED / BLOCKED  (depth_m=0.015)
++    if g.status == 'HELD':
++        p = robot.place_verified('plate')            # p.status: PLACED / NOT_RELEASED / DROPPED_OUTSIDE / ...
++        print(p)
++```
++
++- Each returns a receipt with the same fields, printed when you `print` it.
++- `REOBSERVE_REQUIRED` means the picture is not good enough: change the words, point at the object,
++  or look closer. Do not fall back to `find`/`measure` and guess a number.
++- `grasp_verified` already does pre-grasp, descend, close, lift and one wrist re-measure + retry on
++  an empty grasp. Do not re-implement that sequence with `goto` and `gripper`.
++- `place_verified` takes the receptacle as words or a point; it re-measures the object afterwards,
++  and only `PLACED` means it was found again where it was released.
++
++
+ Cameras are named 'agentview' and 'wrist'. There is one arm, so motions name no arm.
+ 
+ Motion - uses steps; each call returns when the motion is done:
+@@ -27,6 +51,39 @@ Seeing and measuring - no steps used:
+ | `robot.to_world(cam, (x, y))` | the point seen at a pixel, from the depth picture; `z=` or `pair=(cam2, (x2, y2))` (section 4) | Spot |
+ | `robot.to_pixel(xyz, cam)` | where a point appears in a camera's picture now, or None | (x, y) |
+ 
++Verified atomic skills (P1) - the same steps as the calls above, but each checks itself and answers
++with a receipt whose `.status` says what really happened. Prefer them for pick-and-place:
++
++| call | what it does | `.status` |
++|---|---|---|
++| `robot.find_grounded(cam, 'black bowl')` | finds and judges the outline: visible share of its box, share of pixels with depth, robot share, and how far the best score is ahead of the next | `OK`, `REOBSERVE_REQUIRED` |
++| `robot.measure_verified(thing_or_words)` | measures and refuses a position that is not trustworthy (fewer than 2 views, views disagreeing by more than 25 mm) | `OK`, `REOBSERVE_REQUIRED` |
++| `robot.goto_guarded(xyz, pitch=, yaw=, grip=)` | checks reachability first (a refused pose costs no steps), then moves | `OK`, `IK_FAIL`, `UNREACHABLE`, `BLOCKED`, `POSE_NOT_REACHED` |
++| `robot.grasp_verified('black bowl')` | pre-grasp, descend, close, lift, verify; on an empty grasp it re-measures once from the wrist camera and retries once | `HELD`, `EMPTY`, `SLIPPED`, `BLOCKED` |
++| `robot.place_verified('basket')` or `place_verified(at=(x, y, z))` | over the receptacle, lower, release, retreat, then re-measure the object where it was put | `PLACED`, `NOT_RELEASED`, `DROPPED_OUTSIDE`, `BLOCKED`, `UNVERIFIED` |
++
++A receipt prints like this, and every receipt has the same fields:
++
++```
++grasp_verified: HELD target=T3  phase C4_OBJECT_HELD  57 steps  [163 steps left]
++  pose asked (0.500, 0.100, 0.080) -> at (0.500, 0.100, 0.082)  error 2 mm 1 deg
++  gripper holding, 3.4 cm wide
++  quality 2 views ['agentview', 'wrist'], 4 mm disagreement
++```
++`.obs_id`, `.phase`, `.target_id`, `.action`, `.status`, `.requested_pose`, `.actual_pose`,
++`.pose_error`, `.gripper_state`, `.measurement_quality`, `.steps_used`, `.failure_type`,
++`.recovery_options`, `.keyframe_ids`, `.steps_left`.
++
++What to do with a receipt:
++- `REOBSERVE_REQUIRED`: do not guess a position. Change the words, point at it, or look closer.
++- `IK_FAIL` / `UNREACHABLE`: nothing moved. Change pitch, height or approach; do not resend it.
++- `BLOCKED`: the hand is pressing on something. Rise, look at the wrist picture, come down beside it.
++- `EMPTY` / `SLIPPED`: grasp deeper or across the narrow side, or slow the move.
++- `PLACED` is the only status that means the object was found again where it was released; check
++  `UNVERIFIED` and `DROPPED_OUTSIDE` before going on.
++- The same action with the same target that fails three times in a row is refused as `NO_PROGRESS`;
++  change something it depends on. When a receipt says steps are low, go to placement and verification.
++
+ Reading - no steps used:
+ 
+ | call | what it gives |
+diff --git a/harness/prompts/libero/06_checking.md b/harness/prompts/libero/06_checking.md
+index 0d9c555..59eec93 100644
+--- a/harness/prompts/libero/06_checking.md
++++ b/harness/prompts/libero/06_checking.md
+@@ -54,6 +54,18 @@ Pictures:
+   older ones are replaced by a note. Call `robot.look()` for a current picture rather than relying
+   on an old one, and describe in your own words what you need to remember from a picture.
+ 
++Workflow for a pick-and-place:
++1. `find_grounded` -> `measure_verified` for the object; if either says `REOBSERVE_REQUIRED`, look and
++   re-describe rather than guessing.
++2. `grasp_verified` for the object. `HELD` means the fingers hold it; `EMPTY`/`SLIPPED` come with
++   recovery options.
++3. `goto_guarded` over the receptacle if you need a pose the skill does not take, then
++   `place_verified` with the receptacle's words or point.
++4. `place_verified` returning `PLACED` is the only confirmation that the object is where you put it.
++   When it returns `UNVERIFIED` or `DROPPED_OUTSIDE`, look and decide, do not assume.
++5. If the same call with the same target fails three times, it is refused as `NO_PROGRESS`; change
++   the target, the pose or the approach.
++
+ Before the tool call, you may use 1–5 short sentences to summarize the relevant observations and
+ what you will do next. Keep this analysis in the assistant message, outside the tool call and its
+ arguments. Then make exactly one native tool call: `python`, or `finish` if it is available and
+diff --git a/harness/src/rua_harness/benches/libero/host.py b/harness/src/rua_harness/benches/libero/host.py
+index 8c9b1de..47d97a1 100644
+--- a/harness/src/rua_harness/benches/libero/host.py
++++ b/harness/src/rua_harness/benches/libero/host.py
+@@ -8,9 +8,10 @@ to the pose the hand started in.
+ from __future__ import annotations
+ 
+ from ..armhost import ARM_CALLS, ArmHost, camera_checker, describe  # noqa: F401  (describe: for the session)
++from ..verified import VerifiedSkills
+ from . import protocol as P
+ 
+-PUBLIC = ARM_CALLS
++PUBLIC = ARM_CALLS + ("find_grounded", "measure_verified", "goto_guarded", "grasp_verified", "place_verified")
+ CAMS = tuple(P.CAMERAS)
+ ALIASES = {"agent": "agentview", "agent_view": "agentview", "front": "agentview", "eye_in_hand": "wrist",
+            "robot0_eye_in_hand": "wrist", "hand": "wrist"}
+@@ -19,7 +20,7 @@ check_cam = camera_checker(CAMS, ALIASES)
+ FINGER_STROKE_M = 0.08
+ 
+ 
+-class LiberoHost(ArmHost):
++class LiberoHost(VerifiedSkills, ArmHost):
+     public = PUBLIC
+     cams = CAMS
+     aliases = ALIASES
+@@ -35,3 +36,4 @@ class LiberoHost(ArmHost):
+         if opened.get("facts", {}).get("embodiment") == "droid":
+             self.finger_stroke_m = .085
+         super().__init__(session, opened, **kwargs)
++        self._sk_init()
+diff --git a/harness/src/rua_harness/benches/libero/live_server.py b/harness/src/rua_harness/benches/libero/live_server.py
+new file mode 100644
+index 0000000..558b3cc
+--- /dev/null
++++ b/harness/src/rua_harness/benches/libero/live_server.py
+@@ -0,0 +1,88 @@
++"""Live onscreen viewer entry for LIBERO episodes (same server as ``.server`` + a real MuJoCo window).
++
++The episode side starts this module in place of ``.server`` when a live window is wanted: the
++simulator env-file sets ``MUJOCO_GL=glfw`` and the shell exports ``DISPLAY``.  After every control
++step the MuJoCo passive viewer is re-synced, so motion is shown in the window while it happens.
++When the episode closes the scene stays alive and the window remains open until the user closes it.
++"""
++from __future__ import annotations
++
++import socket
++import sys
++import time
++
++from ..armserver import serve
++from .server import Server
++
++
++class LiveServer(Server):
++    def __init__(self):
++        super().__init__()
++        self.viewer = None
++
++    def open(self, **args):
++        out = super().open(**args)
++        self._open_viewer()
++        return out
++
++    def _open_viewer(self):
++        import mujoco.viewer
++
++        sim = self.sim
++        if sim is None:
++            return
++        try:
++            self.viewer = mujoco.viewer.launch_passive(sim.model, sim.data)
++        except Exception as exc:  # noqa: BLE001 - keep the episode running if no display is reachable
++            self.viewer = None
++            print(f"[live_server] viewer failed to open: {type(exc).__name__}: {exc}", flush=True)
++            return
++        viewer = self.viewer
++        original_step = sim.step
++
++        def step_with_view(action):
++            ok = original_step(action)
++            try:
++                if viewer.is_running():
++                    viewer.sync()
++            except Exception:  # noqa: BLE001 - a closed window must not break the episode
++                pass
++            return ok
++
++        sim.step = step_with_view  # instance attribute shadows the class method
++        try:
++            if viewer.is_running():
++                viewer.sync()
++        except Exception:  # noqa: BLE001
++            pass
++        print("[live_server] MuJoCo viewer window opened", flush=True)
++
++    def op_close(self):
++        # keep the simulation (model/data) alive so the window can keep rendering the final state
++        self.robot = None
++        return {}
++
++
++def main(argv: list[str]) -> None:
++    server = LiveServer()
++    sock = socket.socket(fileno=int(argv[0]))
++    try:
++        serve(sock, server)  # returns after the episode's `close` op (or when the peer goes away)
++    finally:
++        sock.close()
++    viewer = server.viewer
++    if viewer is not None:
++        try:
++            while viewer.is_running():
++                viewer.sync()
++                time.sleep(0.05)
++        except KeyboardInterrupt:
++            pass
++        try:
++            viewer.close()
++        except Exception:  # noqa: BLE001
++            pass
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff --git a/harness/src/rua_harness/benches/libero/proxy.py b/harness/src/rua_harness/benches/libero/proxy.py
+index df0f9c9..d249ec7 100644
+--- a/harness/src/rua_harness/benches/libero/proxy.py
++++ b/harness/src/rua_harness/benches/libero/proxy.py
+@@ -55,6 +55,59 @@ class Robot:
+         None while they are still moving; .width_m).  Closing keeps squeezing until changed."""
+         return self._call("gripper", (opening,), {})
+ 
++    # -- verified atomic skills (P1) ---------------------------------------------------------------
++    def find_grounded(self, cam, text=None, *, at=None, points=None, labels=None, box=None):
++        """Outline objects and report whether the answer is trustworthy enough to measure.
++
++        Same arguments as ``find``.  Returns a receipt: ``.status`` is 'OK' when one outline is clearly
++        best and fills its box with enough depth, else 'REOBSERVE_REQUIRED' with the reason.  The receipt
++        also carries ``.measurement_quality`` (per-candidate visible_ratio, depth_valid_ratio,
++        ambiguity), ``.target_id``, ``.failure_type`` and ``.recovery_options``.  Never invents a precise
++        position: measure the target_id with ``measure_verified`` next.
++        """
++        return self._call("find_grounded", (cam, text), dict(at=at, points=points, labels=labels, box=box))
++
++    def measure_verified(self, target, *, cams="auto"):
++        """Measure an object and say whether the measurement is good enough to grasp on.
++
++        ``.status`` is 'OK' when at least two cameras agree within 25 mm, else 'REOBSERVE_REQUIRED'.
++        The receipt's ``.measurement_quality`` gives the views, their disagreement, size and any warning.
++        """
++        return self._call("measure_verified", (target,), dict(cams=cams))
++
++    def goto_guarded(self, xyz=None, *, by=None, pitch=None, yaw=None, roll=None, grip=None, speed=None,
++                     dry_run=False):
++        """Move, but check reachability first and report why a move failed.
++
++        ``.status`` is one of 'OK', 'IK_FAIL', 'UNREACHABLE', 'BLOCKED', 'POSE_NOT_REACHED'.  A pose that
++        cannot be reached costs no steps.  The receipt carries the requested and actual pose, the error in
++        mm and degrees, and generic recovery options.
++        """
++        return self._call("goto_guarded", (xyz,), dict(by=by, pitch=pitch, yaw=yaw, roll=roll, grip=grip,
++                                                       speed=speed, dry_run=dry_run))
++
++    def grasp_verified(self, target, *, pitch=90.0, yaw=None, depth_m=0.015, opening="close", retry=True,
++                       speed=None):
++        """Grasp an object as one atomic skill: pre-grasp, descend, close, lift, verify.
++
++        target: words, a Thing or a Mask.  ``.status`` is 'HELD', 'EMPTY', 'SLIPPED' or 'BLOCKED'.  On an
++        empty grasp it re-measures once from the wrist camera and retries once; after that it hands the
++        problem back.  Nothing here knows the task: it only grasps what it measured.
++        """
++        return self._call("grasp_verified", (target,), dict(pitch=pitch, yaw=yaw, depth_m=depth_m,
++                                                           opening=opening, retry=retry, speed=speed))
++
++    def place_verified(self, target=None, *, at=None, opening="open", offset=(0.0, 0.0, 0.06), speed=None,
++                       retreat_m=0.10):
++        """Place what is held as one atomic skill: go over the receptacle, lower, release, retreat, re-measure.
++
++        Give the receptacle as words / a Thing (``target``) or a point (``at``).  ``.status`` is 'PLACED',
++        'NOT_RELEASED', 'DROPPED_OUTSIDE', 'BLOCKED' or 'UNVERIFIED'.  'PLACED' means the object was found
++        again within 6 cm of where it was released.
++        """
++        return self._call("place_verified", (target,), dict(at=at, opening=opening, offset=offset, speed=speed,
++                                                            retreat_m=retreat_m))
++
+     def home(self):
+         """Lift (if low) and bring the hand back to its start pose.  Returns a Homing.  The gripper
+         is left as it is."""
+@@ -140,4 +193,5 @@ class Robot:
+ 
+     def __repr__(self) -> str:
+         return ("robot: goto, arc, gripper, home, wait | find, measure, to_world, to_pixel | "
+-                "task, state, image, depth, look, camera, things")
++                "task, state, image, depth, look, camera, things | "
++                "find_grounded, measure_verified, goto_guarded, grasp_verified, place_verified")
+diff --git a/harness/src/rua_harness/benches/libero/session.py b/harness/src/rua_harness/benches/libero/session.py
+index d1869f3..533c64a 100644
+--- a/harness/src/rua_harness/benches/libero/session.py
++++ b/harness/src/rua_harness/benches/libero/session.py
+@@ -105,6 +105,30 @@ class LiberoSession(ArmSession):
+                 used["skill"] = True
+         return "\n".join(lines) + "\n", used
+ 
++    def report(self, finish: dict | None) -> dict[str, Any]:
++        """P1 bookkeeping: which phases the episode reached and how the verified skills ended."""
++        host = getattr(self, "host", None)
++        if host is None or not hasattr(host, "sk_events"):
++            return {}
++        events = list(host.sk_events)
++        counts: dict[str, int] = {}
++        for e in events:
++            key = f"{e.get('action')}:{e.get('status')}"
++            counts[key] = counts.get(key, 0) + 1
++        failures: dict[str, int] = {}
++        for e in events:
++            if e.get("failure_type"):
++                failures[e["failure_type"]] = failures.get(e["failure_type"], 0) + 1
++        phases = host.sk_phase.summary()
++        if self.verdict and self.verdict.get("success"):
++            phases["C7_TASK_SUCCESS"] = True
++        return {"p1": {"phases": phases,
++                       "phase_transitions": host.sk_phase.transitions,
++                       "status_counts": counts, "failure_counts": failures,
++                       "no_progress_blocks": host.sk_fail.blocked,
++                       "keyframes": host.sk_keyframes,
++                       "receipts": events}}
++
+     def result_fields(self, verdict: dict) -> dict[str, Any]:
+         f = self.facts
+         return {"task": self.task, "seed": self.seed, "suite": self.suite, "task_index": self.index,
+diff --git a/harness/src/rua_harness/benches/place_aim.py b/harness/src/rua_harness/benches/place_aim.py
+new file mode 100644
+index 0000000..9168410
+--- /dev/null
++++ b/harness/src/rua_harness/benches/place_aim.py
+@@ -0,0 +1,358 @@
++"""P1b: where to put it, and how far off it ended up.
++
++The placement half of the verified skills.  It answers three questions from what the cameras see,
++never from the simulator's own poses or the success predicate:
++
++* what the instruction asks for (on a surface, into a container, stacked, next to something);
++* the target's geometry (a container's inner bottom, wall height and opening; a surface's top and
++  extent; a block's top centre and heading);
++* after the release, the placement error in the terms the report needs (lateral, vertical,
++  orientation, inside/on).
++"""
++
++from __future__ import annotations
++
++import math
++import re
++
++import numpy as np
++
++#: words that mean "put it inside" rather than "put it on"
++IN_WORDS = ("in the", "into the", "inside the", "in a", "into a", "in it", "into it", "in its", "inside it")
++#: words that mean a stack
++ON_TOP_OF = ("on top of", "stack", "atop")
++#: prepositions that introduce the destination
++PLACE_MARKERS = ("place it on", "place it in", "place it into", "put it on", "put it in", "put it into",
++                 "put both", "place both", "put the", "place the", "set it on", "set it in", "move it to",
++                 "put them in", "place them in")
++#: how much of the object may hang over a surface's edge, as a share of its own size
++EDGE_SHARE = 0.5
++#: a container whose interior is less visible than this has its bottom inferred, not measured
++INTERIOR_MIN = 0.15
++
++
++def parse_instruction(text: str) -> dict:
++    """What the instruction asks of the placement: mode, destination words, and how many objects.
++
++    Deliberately shallow: it reads the sentence the benchmark wrote, and says when it cannot tell,
++    rather than guessing a target the model did not name.
++    """
++    t = (text or "").strip()
++    low = t.lower()
++    out = {"instruction": t, "mode": None, "destination": None, "n_objects": 1, "stack": False,
++           "confidence": "low", "why": ""}
++    if not t:
++        out["why"] = "no instruction"
++        return out
++    # how many objects: "both the X and the Y"
++    if re.search(r"\bboth\b", low):
++        out["n_objects"] = 2
++    # the destination is whatever follows the last preposition of place
++    dest = None
++    prep = None
++    for m in re.finditer(r"\b(on(to)?|in(to)?|inside( of)?)\b\s+", low):
++        rest = low[m.end():].strip()
++        rest = re.sub(r"^(?:the|a|an)\s+", "", rest)
++        if rest:
++            dest, prep = rest, m.group(1)
++    if dest is None:
++        out["why"] = "no destination phrase"
++        return out
++    # the destination runs to the end of its own noun phrase: stop at a conjunction that starts a new clause
++    dest = re.split(r"\s+(?:and|then|so|while|without)\s+", dest)[0].strip(" .,")
++    dest = re.sub(r"\s+(?:and|then)$", "", dest).strip(" .,")
++    out["destination"] = dest
++    out["preposition"] = prep
++    # a "both X and Y in Z" sentence names two objects and one destination: the last preposition wins,
++    # which is what the loop above already picked
++    if any(w in low for w in ON_TOP_OF):
++        out["mode"], out["stack"] = "on_surface", True
++    elif prep in ("in", "into", "inside"):
++        out["mode"] = "in_container"
++    else:
++        out["mode"] = "on_surface"
++    out["confidence"] = "medium" if out["destination"] else "low"
++    return out
++
++
++#: tasks that are not placements: they open, push or insert, and must not be judged by place_verified
++NON_PLACEMENT = ("open the", "close the", "push the", "insert the", "turn the", "pull the", "slide the",
++                 "uncover", "unfold", "lift the lid")
++
++
++def is_placement_task(text: str) -> bool:
++    """Whether the instruction asks for a placement at all.
++
++    ``goal_t0`` ("Open the middle layer of the drawer") is an articulation task: it has no destination,
++    no receptacle geometry, and ``place_verified`` has nothing to judge.  Saying so keeps it out of
++    C6→C7 instead of silently counting a drawer as a failed placement.
++    """
++    low = (text or "").strip().lower()
++    if not low:
++        return False
++    if any(low.startswith(w) or f" {w}" in low for w in NON_PLACEMENT):
++        return False
++    return any(w in low for w in ("place", "put", "set ", "stack", "move it to", "move the"))
++
++
++def _points(thing, scene) -> tuple:
++    """The back-projected pixels of the target's best outline, and the view they came from."""
++    if scene is None or not getattr(thing, "masks", None):
++        return np.zeros((0, 3)), None, None
++    cams = list(thing.masks)
++    # prefer the head camera: it sees the whole opening from above
++    cams.sort(key=lambda c: 0 if c in ("agentview", "head", "front") else 1)
++    for cam in cams:
++        try:
++            view = scene.views([cam])[cam]
++            pts = view.points(thing.masks[cam].pixels)
++        except Exception:  # noqa: BLE001
++            continue
++        if len(pts) >= 40:
++            return np.asarray(pts, float), view, cam
++    return np.zeros((0, 3)), None, None
++
++
++def target_geometry(thing, scene, *, mode="on_surface") -> dict:
++    """The target's usable geometry, from the depth of the outline that was measured.
++
++    A container gets its opening (the extent of the rim), its wall height and the inner bottom (the
++    lowest visible interior points; inferred from the wall height when the interior is hidden).  A
++    flat surface gets its top plane and extent.  A block gets its top centre and heading.
++    """
++    pts, view, cam = _points(thing, scene)
++    geom = {"mode": mode, "target_id": getattr(thing, "id", None), "label": getattr(thing, "label", ""),
++            "cam": cam, "n_points": int(len(pts)), "ok": False, "why": "",
++            "opening_xy": None, "inner_bottom_z": None, "wall_height": None, "top_z": None,
++            "top_center": None, "center_xy": None, "interior_visible": None, "heading_deg": None,
++            "tolerance": {"lateral_m": 0.02, "vertical_m": 0.01, "orientation_deg": 20.0}}
++    if len(pts) < 40:
++        geom["why"] = "too few depth points on the target"
++        return geom
++    z = pts[:, 2]
++    lo, hi = float(np.percentile(z, 5)), float(np.percentile(z, 95))
++    top_band = pts[z >= np.percentile(z, 80)]
++    geom["top_z"] = round(hi, 4)
++    geom["top_center"] = [round(float(v), 4) for v in top_band[:, :2].mean(axis=0)]
++    geom["center_xy"] = [round(float(v), 4) for v in pts[:, :2].mean(axis=0)]
++    span = max(hi - lo, 1e-3)
++    if mode == "in_container":
++        # the rim: the outermost points of the top band, which is what the opening is bounded by
++        x0, x1 = float(np.percentile(top_band[:, 0], 3)), float(np.percentile(top_band[:, 0], 97))
++        y0, y1 = float(np.percentile(top_band[:, 1], 3)), float(np.percentile(top_band[:, 1], 97))
++        geom["opening_xy"] = [round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)]
++        inner = pts[(pts[:, 0] > x0 + 0.15 * (x1 - x0)) & (pts[:, 0] < x1 - 0.15 * (x1 - x0))
++                    & (pts[:, 1] > y0 + 0.15 * (y1 - y0)) & (pts[:, 1] < y1 - 0.15 * (y1 - y0))]
++        share = float(len(inner)) / max(1, len(pts))
++        geom["interior_visible"] = round(share, 3)
++        if len(inner) >= 40 and share >= INTERIOR_MIN:
++            zb = float(np.percentile(inner[:, 2], 10))
++            geom["inner_bottom_z"] = round(zb, 4)
++            geom["wall_height"] = round(hi - zb, 4)
++            low_band = inner[inner[:, 2] <= np.percentile(inner[:, 2], 30)]
++            geom["inner_bottom_center"] = [round(float(v), 4) for v in low_band[:, :2].mean(axis=0)]
++            geom["bottom_source"] = "measured"
++        else:
++            geom["inner_bottom_z"] = round(lo, 4)
++            geom["wall_height"] = round(hi - lo, 4)
++            geom["inner_bottom_center"] = geom["center_xy"]
++            geom["bottom_source"] = "inferred from the outline's lowest point (interior hidden)"
++        geom["tolerance"] = {"lateral_m": 0.02, "vertical_m": 0.012, "orientation_deg": 30.0}
++    else:
++        geom["opening_xy"] = [round(float(np.percentile(pts[:, 0], 3)), 4),
++                              round(float(np.percentile(pts[:, 1], 3)), 4),
++                              round(float(np.percentile(pts[:, 0], 97)), 4),
++                              round(float(np.percentile(pts[:, 1], 97)), 4)]
++        geom["inner_bottom_z"] = round(hi, 4)  # the surface itself
++        geom["wall_height"] = round(span, 4)
++        geom["inner_bottom_center"] = geom["top_center"]
++        geom["bottom_source"] = "the surface's own top plane"
++        geom["tolerance"] = {"lateral_m": 0.025, "vertical_m": 0.012, "orientation_deg": 25.0}
++    # heading of an elongated top face: only meaningful for boxes, and only if clearly elongated
++    try:
++        xy = top_band[:, :2] - top_band[:, :2].mean(axis=0)
++        cov = np.cov(xy.T)
++        vals, vecs = np.linalg.eigh(cov)
++        ratio = float(vals[-1]) / max(float(vals[0]), 1e-9)
++        if ratio >= 1.15:
++            v = vecs[:, -1]
++            geom["heading_deg"] = round(float(math.degrees(math.atan2(v[1], v[0]))), 1)
++            geom["elongation"] = round(ratio, 2)
++    except Exception:  # noqa: BLE001
++        pass
++    geom["ok"] = True
++    return geom
++
++
++def place_pose(geom: dict, obj_size=None, *, clearance=0.004) -> dict:
++    """The grasp point to release at, and the tolerance the placement is judged against.
++
++    ``obj_size`` is the held object's measured (length, width, height).  The grasp point sits 1.5 cm
++    under the object's top (that is how ``grasp_verified`` aims), so the object's bottom is
++    ``height - 0.015`` below the grasp point: releasing with the grasp point that far above the
++    target's bottom leaves the object standing on it.
++    """
++    out = {"pose": None, "tolerance": dict(geom.get("tolerance") or {}), "why": "", "mode": geom.get("mode")}
++    if not geom.get("ok"):
++        out["why"] = geom.get("why") or "no target geometry"
++        return out
++    h = None
++    if obj_size is not None and len(obj_size) >= 3:
++        h = float(obj_size[2])
++    below = (h - 0.015) if h is not None else 0.02
++    if geom["mode"] == "in_container":
++        cx, cy = geom["inner_bottom_center"]
++        z = float(geom["inner_bottom_z"]) + max(below, 0.0) + clearance
++        # inside a tall container, release a little under the rim so the object does not drop in from height
++        if geom.get("wall_height"):
++            z = min(z, float(geom["top_z"]) - 0.01 + max(below, 0.0))
++    else:
++        cx, cy = geom["top_center"]
++        z = float(geom["top_z"]) + max(below, 0.0) + clearance
++    out["pose"] = [round(float(cx), 4), round(float(cy), 4), round(float(z), 4)]
++    out["object_height_m"] = h
++    out["release_below_grasp_m"] = round(below, 4)
++    return out
++
++
++def placement_error(geom: dict, obj_center, obj_size=None, obj_heading=None) -> dict:
++    """Where the placed object ended up, relative to the target's own geometry.
++
++    The two numbers reported are geometric and always comparable across runs: the lateral distance
++    to the target's centre and the height of the object's centre over the target's support (a
++    container's inner bottom, a surface's top).  *Acceptance* is decided separately, in
++    :func:`verdict`, and never by a fixed vertical number.
++    """
++    err = {"lateral_error_m": None, "vertical_error_m": None, "orientation_error_deg": None,
++           "inside_container": None, "on_surface": None, "why": ""}
++    if not geom.get("ok") or obj_center is None:
++        err["why"] = "no target geometry or no object measurement"
++        return err
++    c = np.asarray(obj_center, float)
++    x0, y0, x1, y1 = geom["opening_xy"]
++    if geom["mode"] == "in_container":
++        cx, cy = geom["inner_bottom_center"]
++        err["lateral_error_m"] = round(float(math.hypot(c[0] - cx, c[1] - cy)), 4)
++        err["vertical_error_m"] = round(float(c[2] - float(geom["inner_bottom_z"])), 4)
++        # inside the opening at all, by the object's own half-width: this is the predicate's question
++        half = 0.0 if obj_size is None else 0.5 * max(float(obj_size[0]), float(obj_size[1]))
++        err["inside_container"] = bool(x0 - half <= c[0] <= x1 + half and y0 - half <= c[1] <= y1 + half)
++        err["obj_half_m"] = round(half, 4)
++        err["bottom_m"] = round(float(c[2]) - (0.0 if obj_size is None else 0.5 * float(obj_size[2])), 4)
++        err["container_bottom_m"] = round(float(geom["inner_bottom_z"]), 4)
++        err["floor_source"] = geom.get("bottom_source") or ""
++        err["container_rim_m"] = round(float(geom["top_z"]), 4)
++        err["wall_height_m"] = round(float(geom.get("wall_height") or 0.0), 4)
++    else:
++        cx, cy = geom["top_center"]
++        err["lateral_error_m"] = round(float(math.hypot(c[0] - cx, c[1] - cy)), 4)
++        err["vertical_error_m"] = round(float(c[2] - float(geom["top_z"])), 4)
++        over = 0.0 if obj_size is None else 0.5 * max(float(obj_size[0]), float(obj_size[1]))
++        err["on_surface"] = bool(x0 - over <= c[0] <= x1 + over and y0 - over <= c[1] <= y1 + over)
++        err["obj_half_m"] = round(over, 4)
++        err["bottom_m"] = round(float(c[2]) - (0.0 if obj_size is None else 0.5 * float(obj_size[2])), 4)
++        err["surface_m"] = round(float(geom["top_z"]), 4)
++    if obj_heading is not None and geom.get("heading_deg") is not None:
++        d = (float(obj_heading) - float(geom["heading_deg"]) + 90.0) % 180.0 - 90.0
++        err["orientation_error_deg"] = round(abs(float(d)), 1)
++    return err
++
++
++#: an object resting on a support: its bottom is within this of the support's height
++RESTING_M = 0.012
++#: hysteresis on the "below the container floor" edge: a measurement inside this band is ambiguous and
++#: is not called a failure (object_t1 differed by 1.0 cm, which was measurement noise on a hidden floor)
++BELOW_FLOOR_M = 0.004
++BELOW_FLOOR_HYSTERESIS_M = 0.010
++#: a drop into a container may settle this far above the inner bottom and still be "in" when the
++#: container is very shallow (deeper ones use half their wall height, see verdict())
++IN_CONTAINER_RISE_M = 0.03
++
++
++def verdict(geom: dict, err: dict) -> tuple:
++    """('PLACED' | 'DROPPED_OUTSIDE' | 'UNVERIFIED', one line).
++
++    The rule is the same question the benchmark's predicate asks, expressed in geometry:
++
++    * in a container: the object is inside the opening and its bottom is at or above the inner
++      bottom and not above the rim - a drop from height that ends in the basket counts, which is what
++      the predicate accepted in ``object_t2``;
++    * on a surface: the object is over the surface's extent and resting on it (bottom within
++      ``RESTING_M`` of the top plane).
++
++    There is no fixed vertical tolerance: a vertical number is reported, but it does not decide.
++    """
++    lat = err.get("lateral_error_m")
++    if lat is None:
++        return "UNVERIFIED", "the placement could not be compared with the target's geometry"
++    bottom = err.get("bottom_m")
++    half = err.get("obj_half_m") or 0.0
++    if geom["mode"] == "in_container":
++        rim = float(err.get("container_rim_m") or 0.0)
++        floor = float(err.get("container_bottom_m") or 0.0)
++        if not err.get("inside_container"):
++            return "DROPPED_OUTSIDE", (f"outside the opening: {lat * 100:.1f} cm from the inner bottom "
++                                       f"centre, {100 * (err['vertical_error_m'] or 0):+.1f} cm vertically")
++        # an object inside a container cannot be below its floor: 5 mm under means it is on the table
++        # beside the container (object_t1 was accepted by a 12 mm tolerance and the predicate failed it)
++        # hysteresis: a bottom within the band under the floor is a measurement artifact (the floor of a
++        # tall container is usually inferred, not seen), so it does not decide
++        below = None if bottom is None else floor - bottom
++        # an inferred floor is the outline's lowest visible point, which for a tall basket is the rim's
++        # near edge, not the floor: it cannot decide that the object went through the bottom
++        measured_floor = "measured" in str(err.get("floor_source") or "")
++        if below is not None and measured_floor and below > BELOW_FLOOR_M + BELOW_FLOOR_HYSTERESIS_M:
++            return "DROPPED_OUTSIDE", (f"below the container's inner bottom by "
++                                       f"{100 * (floor - bottom):.1f} cm")
++        # resting in the container means the bottom is at the inner bottom, not hovering over the rim:
++        # a bottom well above the floor but under the rim is still falling, or resting on the rim itself
++        if bottom is not None and bottom > floor + max(0.5 * (rim - floor), 0.03):
++            return "DROPPED_OUTSIDE", (f"inside the opening but its bottom is {100 * (bottom - floor):.1f} cm "
++                                       f"over the inner bottom (wall {100 * (rim - floor):.1f} cm): not settled")
++        return "PLACED", (f"inside the opening, {lat * 100:.1f} cm from the inner bottom centre, "
++                          f"bottom {100 * (bottom - floor) if bottom is not None else float('nan'):+.1f} cm "
++                          f"over the inner bottom")
++    surface = float(err.get("surface_m") or 0.0)
++    if not err.get("on_surface"):
++        return "DROPPED_OUTSIDE", (f"off the surface: {lat * 100:.1f} cm from its centre, "
++                                   f"{100 * (err['vertical_error_m'] or 0):+.1f} cm vertically")
++    if bottom is not None and abs(bottom - surface) > RESTING_M:
++        return "DROPPED_OUTSIDE", (f"over the surface but its bottom is {100 * (bottom - surface):+.1f} cm "
++                                   f"from the top plane (not resting on it)")
++    o = err.get("orientation_error_deg")
++    tol = geom.get("tolerance") or {}
++    if o is not None and o > tol.get("orientation_deg", 25.0):
++        return "UNVERIFIED", f"in place but turned {o:.0f} deg from the target's heading"
++    return "PLACED", (f"resting on the surface, {lat * 100:.1f} cm from its centre"
++                      + ("" if o is None else f", {o:.0f} deg off the heading"))
++
++
++def correction(geom: dict, err: dict, *, max_shift=0.02, max_drop=0.02) -> dict:
++    """The one directed fix allowed: a 1-2 cm shift and/or a release-height change.
++
++    Returns {'delta': (dx, dy, dz), 'what': str}; a zero delta means there is nothing to fix.
++    """
++    out = {"delta": (0.0, 0.0, 0.0), "what": ""}
++    if not geom.get("ok") or err.get("lateral_error_m") is None:
++        return out
++    parts = []
++    dx = dy = dz = 0.0
++    lat = float(err["lateral_error_m"])
++    if lat > 0.008:
++        # which way: from where the object is toward where the target wants it
++        c = np.asarray(err.get("obj_center", (0, 0, 0)), float) if err.get("obj_center") else None
++        tgt = geom["inner_bottom_center"] if geom["mode"] == "in_container" else geom["top_center"]
++        if c is not None:
++            v = np.asarray(tgt, float)[:2] - c[:2]
++            n = float(np.linalg.norm(v))
++            if n > 1e-6:
++                step = min(n, max_shift)
++                dx, dy = float(v[0] / n * step), float(v[1] / n * step)
++                parts.append(f"shift {step * 100:.1f} cm toward the target centre")
++    ver = err.get("vertical_error_m")
++    if ver is not None and abs(float(ver)) > 0.008:
++        dz = -max(-max_drop, min(max_drop, float(ver)))
++        parts.append(f"{'lower' if dz < 0 else 'raise'} the release {abs(dz) * 100:.1f} cm")
++    out["delta"] = (dx, dy, dz)
++    out["what"] = "; ".join(parts)
++    return out
+diff --git a/harness/src/rua_harness/benches/results.py b/harness/src/rua_harness/benches/results.py
+index 5e7c04f..9d7d920 100644
+--- a/harness/src/rua_harness/benches/results.py
++++ b/harness/src/rua_harness/benches/results.py
+@@ -330,3 +330,157 @@ class TaskInfo:
+         return "\n".join(lines)
+ 
+     __str__ = __repr__
++
++
++@dataclass
++class Receipt:
++    """One verified skill call's uniform receipt (P1).
++
++    ``__repr__`` is what the model reads; ``as_dict`` is what events.jsonl keeps.  Every field the plan
++    asks for is here, and no field is derived from the success predicate.
++    """
++
++    action: str
++    status: str
++    obs_id: str
++    phase: str | None = None
++    target_id: str | None = None
++    requested_pose: tuple | None = None
++    actual_pose: tuple | None = None
++    pose_error: dict | None = None
++    gripper_state: str | None = None
++    measurement_quality: dict | None = None
++    steps_used: int = 0
++    failure_type: str | None = None
++    recovery_options: list = field(default_factory=list)
++    keyframe_ids: list = field(default_factory=list)
++    detail: str = ""
++    notes: list = field(default_factory=list)
++    steps_left: int | None = None
++    placement: dict | None = None
++    #: the measured object, on measure_verified, so the model can go straight on with .center/.top/.size
++    thing: object = None
++
++    # -- the measurement, when this receipt carries one -------------------------------------------
++    @property
++    def center(self):
++        if self.thing is None:
++            raise AttributeError(f"{self.action} has no .center: measure_verified returns it")
++        return self.thing.center
++
++    @property
++    def top(self):
++        if self.thing is None:
++            raise AttributeError(f"{self.action} has no .top: measure_verified returns it")
++        return self.thing.top
++
++    @property
++    def size(self):
++        if self.thing is None:
++            raise AttributeError(f"{self.action} has no .size: measure_verified returns it")
++        return self.thing.size
++
++    @property
++    def grip_yaw(self):
++        if self.thing is None:
++            raise AttributeError(f"{self.action} has no .grip_yaw: measure_verified returns it")
++        return self.thing.grip_yaw
++
++    @property
++    def views(self):
++        if self.thing is None:
++            raise AttributeError(f"{self.action} has no .views: measure_verified returns it")
++        return self.thing.views
++
++    @property
++    def ok(self) -> bool:
++        return self.status in ("OK", "HELD", "PLACED")
++
++    def as_dict(self) -> dict:
++        return {"obs_id": self.obs_id, "phase": self.phase, "target_id": self.target_id,
++                "action": self.action, "status": self.status,
++                "requested_pose": None if self.requested_pose is None else [round(float(v), 4) for v in self.requested_pose],
++                "actual_pose": None if self.actual_pose is None else [round(float(v), 4) for v in self.actual_pose],
++                "pose_error": self.pose_error, "gripper_state": self.gripper_state,
++                "measurement_quality": self.measurement_quality, "steps_used": self.steps_used,
++                "failure_type": self.failure_type, "recovery_options": list(self.recovery_options),
++                "keyframe_ids": list(self.keyframe_ids), "detail": self.detail,
++                "notes": list(self.notes), "steps_left": self.steps_left, "placement": self.placement}
++
++    def __repr__(self) -> str:
++        return receipt_text(self)
++
++    __str__ = __repr__
++
++
++def _xyz3(values) -> str:
++    return "(" + ", ".join(f"{float(v):.3f}" for v in list(values)[:3]) + ")"
++
++
++def receipt_text(r: Receipt) -> str:
++    left = "" if r.steps_left is None else f"  [{r.steps_left} steps left]"
++    head = f"{r.action}: {r.status}"
++    if r.target_id is not None:
++        head += f" target={r.target_id}"
++    if r.phase:
++        head += f"  phase {r.phase}"
++    head += f"  {r.steps_used} steps{left}"
++    lines = [head]
++    if r.requested_pose is not None and r.actual_pose is not None:
++        err = "" if r.pose_error is None else (f"  error {r.pose_error['mm']:.0f} mm "
++                                               f"{r.pose_error['deg']:.0f} deg")
++        lines.append(f"  pose asked {_xyz3(r.requested_pose)} -> at {_xyz3(r.actual_pose)}{err}")
++    elif r.actual_pose is not None:
++        lines.append(f"  at {_xyz3(r.actual_pose)}")
++    if r.gripper_state:
++        lines.append(f"  gripper {r.gripper_state}")
++    if r.measurement_quality:
++        lines.append(f"  quality {_quality_text(r.measurement_quality)}")
++    if r.detail:
++        lines.append(f"  {r.detail}")
++    lines += [f"  note: {n}" for n in r.notes]
++    if r.placement:
++        err = (r.placement or {}).get("error") or {}
++        bits = []
++        for key, label in (("lateral_error_m", "lateral"), ("vertical_error_m", "vertical")):
++            if err.get(key) is not None:
++                bits.append(f"{label} {100 * float(err[key]):+.1f} cm")
++        if err.get("orientation_error_deg") is not None:
++            bits.append(f"turn {float(err['orientation_error_deg']):.0f} deg")
++        for key in ("inside_container", "on_surface"):
++            if err.get(key) is not None:
++                bits.append(f"{key.replace('_', ' ')} {err[key]}")
++        if bits:
++            lines.append("  placement " + ", ".join(bits))
++        pp = (r.placement or {}).get("place_pose")
++        if pp is not None:
++            lines.append(f"  aimed at {_xyz3(pp)} (tolerance "
++                         f"{100 * float(((r.placement or {}).get('tolerance') or {}).get('lateral_m', 0.02)):.1f} cm)")
++        for c in (r.placement or {}).get("corrections") or []:
++            lines.append(f"  corrected once: {c.get('what')}")
++        task = (r.placement or {}).get("task") or {}
++        if task:
++            lines.append(f"  task: {task.get('objects_placed')}/{task.get('n_objects')} objects placed"
++                         + (" (complete)" if task.get("complete") else ""))
++    if r.failure_type:
++        lines.append(f"  failure {r.failure_type}")
++    if r.recovery_options:
++        lines.append("  recovery: " + "; ".join(r.recovery_options))
++    return "\n".join(lines)
++
++
++def _quality_text(q: dict) -> str:
++    bits = []
++    if "views" in q:
++        bits.append(f"{q['views']} views" + (f" {q['views_list']}" if q.get("views_list") else ""))
++    if q.get("err_mm") is not None:
++        bits.append(f"{q['err_mm']:.0f} mm disagreement")
++    if q.get("visible_ratio") is not None:
++        bits.append(f"visible {100 * q['visible_ratio']:.0f}%")
++    if q.get("depth_valid_ratio") is not None:
++        bits.append(f"depth {100 * q['depth_valid_ratio']:.0f}%")
++    if q.get("ambiguity") is not None:
++        bits.append(f"ambiguity {q['ambiguity']:.2f}")
++    if q.get("warning"):
++        bits.append(str(q["warning"]))
++    return ", ".join(bits) or "n/a"
+diff --git a/harness/src/rua_harness/benches/skills.py b/harness/src/rua_harness/benches/skills.py
+new file mode 100644
+index 0000000..a8e27f4
+--- /dev/null
++++ b/harness/src/rua_harness/benches/skills.py
+@@ -0,0 +1,186 @@
++"""P1: the bookkeeping behind the verified atomic skills.
++
++Nothing here touches the simulator: it holds the phase ladder (C0-C7), the failure signature and
++no-progress policy, and the measurement-quality gates the skills report.  Kept apart from
++:mod:`.armhost` so the numbers can be tuned and read on their own.
++"""
++
++from __future__ import annotations
++
++from dataclasses import dataclass, field
++
++import numpy as np
++
++#: the phase ladder; a phase is reached once and never lost, so arrivals are comparable across runs
++PHASES = ("C0_VALID_CALL", "C1_TARGET_GROUNDED", "C2_TARGET_MEASURED", "C3_PREGRASP_REACHED",
++          "C4_OBJECT_HELD", "C5_TRANSPORTED", "C6_PLACEMENT_VERIFIED", "C7_TASK_SUCCESS")
++PHASE_ORDER = {p: i for i, p in enumerate(PHASES)}
++#: the failure types the receipts use (the plan's fixed list)
++FAILURES = ("FORMAT", "GROUNDING_AMBIGUOUS", "MEASURE_LOW_QUALITY", "IK_FAIL", "BLOCKED", "EMPTY_GRASP",
++            "SLIPPED", "PLACE_NOT_VERIFIED", "NO_PROGRESS", "BUDGET", "INFRA")
++#: generic recovery options per failure type - hints only, never a task script
++RECOVERY = {
++    "GROUNDING_AMBIGUOUS": ["look again with a colour or shape word", "point at it with find(cam, at=(x, y))",
++                            "crop and zoom the region before finding"],
++    "MEASURE_LOW_QUALITY": ["measure again after moving the hand out of the way",
++                            "measure from the wrist camera looking down",
++                            "look at the picture before choosing a grasp pose"],
++    "IK_FAIL": ["ask for another pitch (less steep or near 45 degrees)", "aim 1-2 cm nearer the arm",
++                "raise the point a few cm, or go home first"],
++    "BLOCKED": ["rise 2-3 cm, look at the wrist picture, come down beside it",
++                "change the approach direction or yaw", "back off 5 cm and re-plan"],
++    "EMPTY_GRASP": ["move 1-2 cm to the side and close again", "go 1 cm lower before closing",
++                    "open, look at the wrist picture, and grasp where both fingers clear the object"],
++    "SLIPPED": ["grasp deeper (2-3 cm lower) or across the narrow side", "slow the move (speed=0.05)",
++                "carry it nearer the table"],
++    "PLACE_NOT_VERIFIED": ["look at the picture and measure the object again", "lower 1-2 cm before releasing",
++                           "open fully, retreat 10 cm, then re-measure"],
++    "NO_PROGRESS": ["this action already failed three times unchanged: change one thing it depends on",
++                    "re-observe and re-measure before acting again"],
++    "BUDGET": ["go straight to placement and verification"],
++}
++
++#: a mask whose visible pixels fill less of its box than this is fragmented: re-observe
++MIN_VISIBLE_RATIO = 0.25
++#: share of a mask's pixels that must carry depth for the 3-D fit to be trusted
++MIN_DEPTH_RATIO = 0.5
++#: a top-two score gap under this makes the grounding ambiguous
++AMBIGUOUS_GAP = 0.05
++#: above this share of a mask on the robot's own pixels, the outline is the arm, not the object
++MAX_ROBOT_SHARE = 0.2
++#: a pose counts as the same ask when every coordinate rounds to this many cm
++POSE_CM = 1.0
++
++
++def quantize_pose(pose) -> tuple:
++    """A pose as whole centimetres, for the failure signature."""
++    if pose is None:
++        return (None, None, None)
++    try:
++        p = np.asarray(pose, float).reshape(-1)
++    except (TypeError, ValueError):
++        return (None, None, None)
++    if p.size < 3:
++        return (None, None, None)
++    return tuple(int(round(float(v) * 100.0 / POSE_CM)) for v in p[:3])
++
++
++def signature(phase, target_id, pose, failure):
++    """(phase, target, quantized pose, failure): what "the same failure again" means."""
++    if not failure:
++        return None
++    return (phase, target_id, quantize_pose(pose), failure)
++
++
++def mask_quality(mask, view) -> dict:
++    """How much of the outline is really there: visible share of its box, depth coverage, robot share."""
++    m = np.asarray(mask.pixels, bool)
++    area = int(np.count_nonzero(m))
++    x0, y0, x1, y1 = mask.box
++    box = max(1, (int(x1) - int(x0) + 1) * (int(y1) - int(y0) + 1))
++    valid = view.valid()
++    depth_ratio = float(np.count_nonzero(m & valid)) / max(1, area)
++    return {"visible_ratio": round(area / box, 3), "depth_valid_ratio": round(depth_ratio, 3),
++            "robot_share": round(float(getattr(mask, "robot_share", 0.0)), 3),
++            "area_px": area, "score": round(float(getattr(mask, "score", 0.0)), 3)}
++
++
++def mask_problem(q: dict):
++    """Why an outline is too poor to measure, or None."""
++    if q["robot_share"] > MAX_ROBOT_SHARE:
++        return f"{100 * q['robot_share']:.0f}% of the outline is on the robot's own arm"
++    if q["visible_ratio"] < MIN_VISIBLE_RATIO:
++        return (f"the outline fills only {100 * q['visible_ratio']:.0f}% of its box (fragmented or mostly "
++                "hidden)")
++    if q["depth_valid_ratio"] < MIN_DEPTH_RATIO:
++        return (f"only {100 * q['depth_valid_ratio']:.0f}% of its pixels have depth (the surface is dark, "
++                "shiny or out of range)")
++    return None
++
++
++def thing_quality(thing) -> dict:
++    """The measurement's own quality numbers, as the receipt reports them."""
++    q = {"views": len(thing.views), "views_list": list(thing.views),
++         "err_mm": None if thing.err_mm is None else round(float(thing.err_mm), 1),
++         "warning": thing.warning or "", "found": bool(thing.found)}
++    if thing.size is not None:
++        q["size_m"] = [round(float(v), 4) for v in thing.size]
++    return q
++
++
++def thing_problem(q: dict):
++    """Why a measurement cannot be used at all, or None.
++
++    One view is not fatal: the wrist camera often cannot see the object while the hand is high, and
++    the head camera alone still gives x, y and the top surface.  It is reported as ``low_precision``
++    so the caller knows the height is a guess, and the skill can still proceed.
++    """
++    if not q["found"]:
++        return "the object was not found"
++    if q["err_mm"] is not None and q["err_mm"] > 25.0:
++        return f"the views disagree by {q['err_mm']:.0f} mm"
++    return None
++
++
++def thing_notes(q: dict) -> list:
++    """The warnings a usable measurement still deserves."""
++    if q["found"] and q["views"] < 2:
++        return [f"only {q['views']} view ({', '.join(q['views_list'])}): the height is a guess, so grasp with "
++                "a small depth offset and expect a few mm of error"]
++    return []
++
++
++@dataclass
++class PhaseTracker:
++    """The phase ladder of one episode: first arrival per phase, plus the log of changes."""
++
++    reached: dict = field(default_factory=dict)
++    transitions: list = field(default_factory=list)
++
++    def note(self, phase: str, detail: str = "") -> bool:
++        if phase in self.reached:
++            return False
++        self.reached[phase] = detail or phase
++        self.transitions.append({"phase": phase, "detail": detail})
++        return True
++
++    @property
++    def current(self):
++        if not self.reached:
++            return None
++        return max(self.reached, key=lambda p: PHASE_ORDER.get(p, -1))
++
++    def summary(self) -> dict:
++        return {p: (p in self.reached) for p in PHASES}
++
++
++@dataclass
++class Failures:
++    """Consecutive identical failures: hints after two, refusal after three."""
++
++    last: tuple = None
++    count: int = 0
++    blocked: int = 0
++
++    def note(self, sig) -> int:
++        if sig is None:
++            self.last, self.count = None, 0
++            return 0
++        if sig == self.last:
++            self.count += 1
++        else:
++            self.last, self.count = sig, 1
++        return self.count
++
++    def refuse(self) -> None:
++        self.blocked += 1
++
++
++def budget_hint(steps_left, step_limit) -> str:
++    """At 30% of the budget or less: say so, and say what to spend it on."""
++    if steps_left is None or not step_limit:
++        return ""
++    if steps_left > 0.3 * float(step_limit):
++        return ""
++    return (f"only {steps_left} of {step_limit} steps left: stop exploring and go to placement and "
++            "verification")
+diff --git a/harness/src/rua_harness/benches/verified.py b/harness/src/rua_harness/benches/verified.py
+new file mode 100644
+index 0000000..aec8a70
+--- /dev/null
++++ b/harness/src/rua_harness/benches/verified.py
+@@ -0,0 +1,984 @@
++"""P1: verified atomic skills on top of :class:`ArmHost`.
++
++``find_grounded`` and ``measure_verified`` refuse to answer with a precise-looking number when the
++picture or the measurement is not good enough; ``goto_guarded``, ``grasp_verified`` and
++``place_verified`` run a small, bounded macro and answer with a receipt whose ``status`` says what
++really happened.  Nothing here reads the success predicate or the simulator's object poses: every
++check is made from the cameras, the gripper signal and the step counter.
++"""
++
++from __future__ import annotations
++
++import numpy as np
++
++from ..errors import Refused
++from ..kernel.host import CallFailed
++from .armhost import point_of, vector_of
++from . import place_aim as PA
++from . import skills as SK
++from .results import Receipt, receipt_text
++
++
++def _p(values) -> str:
++    return "(" + ", ".join(f"{float(v):.3f}" for v in list(values)[:3]) + ")"
++
++
++def _r(values):
++    if values is None:
++        return None
++    return [round(float(v), 4) for v in values]
++
++
++
++
++def _rim_profile(thing, scene) -> dict:
++    """The object's top face as the depth pictures see it: where it is and how high its rim is.
++
++    A bowl grasped blind at ``top - 1.5 cm`` closes on air when the measured "top" is the far rim and
++    the near rim is 3 cm lower.  This profile gives the *edge* height (the 90th percentile of the
++    outline's own z, i.e. the highest thing the fingers will meet), the centre of the top band, and
++    how much the edge varies - which is what a segmented descent needs.
++    """
++    out = {"ok": False, "rim_z": None, "top_z": None, "edge_xy": None, "edge_spread_m": None,
++           "n": 0, "why": ""}
++    try:
++        cams = list(thing.masks) if getattr(thing, "masks", None) else []
++        cams.sort(key=lambda c: 0 if c in ("agentview", "head", "front") else 1)
++        pts = None
++        for cam in cams:
++            view = scene.views([cam])[cam]
++            pts = view.points(thing.masks[cam].pixels)
++            if len(pts) >= 40:
++                break
++        if pts is None or len(pts) < 40:
++            out["why"] = "too few depth points on the object"
++            return out
++        z = pts[:, 2]
++        top = float(np.percentile(z, 90))
++        band = pts[z >= np.percentile(z, 75)]
++        out["rim_z"] = round(top, 4)
++        out["top_z"] = round(float(np.percentile(z, 99)), 4)
++        out["edge_xy"] = [round(float(v), 4) for v in band[:, :2].mean(axis=0)]
++        out["edge_spread_m"] = round(float(np.percentile(z, 95) - np.percentile(z, 55)), 4)
++        out["n"] = int(len(pts))
++        out["ok"] = True
++    except Exception as exc:  # noqa: BLE001
++        out["why"] = f"no depth profile ({exc})"
++    return out
++
++
++def _visible_aim(thing, scene):
++    """The point to aim a top-down grasp at: the middle of the surface the cameras actually saw.
++
++    With two views the fitted centre is trustworthy.  With one view the far side is hidden and the
++    fitted centre is biased away from that camera by up to half the object's depth, which is exactly
++    what made single-view grasps close on air.  The mean of the back-projected mask pixels sits on the
++    visible surface, so it is used instead.
++    """
++    try:
++        cams = list(thing.masks)
++        if not cams:
++            return None
++        cam = cams[0]
++        mask = thing.masks[cam]
++        view = scene.views([cam])[cam]
++        pts = view.points(mask.pixels)
++        if len(pts) < 30:
++            return None
++        return np.asarray(pts, float).mean(axis=0)
++    except Exception:  # noqa: BLE001 - fall back to the fitted centre
++        return None
++
++
++class VerifiedSkills:
++    """The P1 mixin for :class:`ArmHost`: phases, failure policy, keyframes and the five skills."""
++
++    # -- shared state ------------------------------------------------------------------------------
++    def _sk_init(self) -> None:
++        self.sk_phase = SK.PhaseTracker()
++        self.sk_fail = SK.Failures()
++        self.sk_obs = 0
++        self.sk_keyframes = 0
++        self.sk_events: list = []
++        self.sk_last_pose = None
++        self.sk_transport_from = None
++        self.sk_measured: list = []
++        self.sk_still = 0
++        self.sk_held = None
++        self.sk_held_size = None
++        #: task-level progress: how many distinct objects have been placed, and how many the instruction asks for
++        self.sk_placed: list = []
++        self.sk_n_objects = None
++
++    #: perception calls that use no steps; a long run of them with nothing moved is a perception loop
++    STILL = ("look", "image", "depth", "camera", "things", "state", "task", "to_pixel", "to_world",
++             "find", "measure", "find_grounded", "measure_verified")
++    #: how many consecutive step-free calls before the receipt says to act
++    STILL_LIMIT = 6
++
++    def dispatch(self, name, args, kwargs):
++        """Every dispatched call is a valid call (C0); the skills then add the later phases.
++
++        A run of step-free perception calls with no motion is the "invalid perception loop" the plan
++        names: the receipt starts saying so, and says what to do instead.
++        """
++        self.sk_phase.note("C0_VALID_CALL", name)
++        before = self.session.step
++        out = super().dispatch(name, args, kwargs)
++        after = self.session.step
++        moved = before is not None and after is not None and after > before
++        if name in self.STILL and not moved:
++            self.sk_still += 1
++        elif moved:
++            self.sk_still = 0
++        if self.sk_still >= self.STILL_LIMIT:
++            try:
++                out.notes.append(f"PERCEPTION LOOP: {self.sk_still} calls in a row used no steps and moved nothing. "
++                                 "Stop looking: grasp_verified with the object you already measured, or say why "
++                                 "you cannot.")
++                out.detail = (out.detail + " | " if out.detail else "") + "perception loop: act now"
++            except Exception:  # noqa: BLE001
++                pass
++        return out
++
++    def _sk_obs_id(self) -> str:
++        self.sk_obs += 1
++        return f"O{self.sk_obs:03d}"
++
++    def _sk_budget(self) -> str:
++        return SK.budget_hint(self._left(), self.session.step_limit)
++
++    def _sk_keyframe(self, tag: str, cams=None) -> list:
++        """Save a keyframe picture for the record (never sent to the model)."""
++        rec = getattr(self.session, "rec", None)
++        if rec is None:
++            return []
++        try:
++            views = self.views(list(cams or self.cams))
++        except Exception:  # noqa: BLE001 - a keyframe must never break a call
++            return []
++        out = []
++        for cam, view in views.items():
++            self.sk_keyframes += 1
++            label = f"kf{self.sk_keyframes:04d}_{tag}_{cam}"
++            try:
++                rec.frames(label, {cam: view.image})
++            except Exception:  # noqa: BLE001
++                continue
++            out.append(f"frames/{label}.jpg")
++        return out
++
++    def _sk_log(self, receipt: Receipt) -> Receipt:
++        self.sk_events.append(receipt.as_dict())
++        self.log({"kind": "skill", **receipt.as_dict()})
++        return receipt
++
++    def _sk_guard(self, sig) -> None:
++        """Refuse an identical retry after three consecutive identical failures."""
++        if sig is not None and sig == self.sk_fail.last and self.sk_fail.count >= 3:
++            self.sk_fail.refuse()
++            self._sk_log(Receipt(action="guard", status="NO_PROGRESS", obs_id=self._sk_obs_id(),
++                                 phase=self.sk_phase.current, failure_type="NO_PROGRESS",
++                                 recovery_options=SK.RECOVERY["NO_PROGRESS"],
++                                 detail="the same action with the same target already failed three times in a row",
++                                 steps_left=self._left()))
++            raise CallFailed("NoProgress", "NO_PROGRESS: the same action with the same target failed three "
++                                           "times in a row unchanged. Change the target, the pose or the approach "
++                                           "before trying again.")
++
++    def _sk_finish(self, receipt: Receipt) -> Receipt:
++        """Attach the budget hint and the recovery hints, then log the receipt."""
++        hint = self._sk_budget()
++        if hint:
++            receipt.notes.append(hint)
++        if receipt.failure_type and receipt.failure_type in SK.RECOVERY and not receipt.recovery_options:
++            receipt.recovery_options = list(SK.RECOVERY[receipt.failure_type])
++        self._sk_log(receipt)
++        return receipt
++
++    # -- perception --------------------------------------------------------------------------------
++    def _find_grounded(self, cam, text=None, *, at=None, points=None, labels=None, box=None):
++        cam = self.check_cam(cam)
++        scene = self._need_scene()
++        masks = scene.find(cam, text, at=at, points=points, labels=labels, box=box)
++        view = self.views([cam])[cam]
++        obs = self._sk_obs_id()
++        rows, best = [], None
++        for m in masks:
++            q = SK.mask_quality(m, view)
++            problem = SK.mask_problem(q)
++            rows.append({"target_id": f"M{m.id}", "label": m.label, "score": q["score"],
++                         "box": list(m.box), "centroid": [round(float(v), 1) for v in m.centroid],
++                         "visible_ratio": q["visible_ratio"], "depth_valid_ratio": q["depth_valid_ratio"],
++                         "robot_share": q["robot_share"], "area_px": q["area_px"], "problem": problem})
++            if best is None and problem is None:
++                best = (m, q)
++        scores = sorted((r["score"] for r in rows), reverse=True)
++        ambiguity = round(scores[0] - scores[1], 3) if len(scores) > 1 else None
++        quality = {"candidates": rows, "ambiguity": ambiguity, "n": len(rows)}
++        if not rows:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, None, "GROUNDING_AMBIGUOUS"))
++            return self._sk_finish(Receipt(action="find_grounded", status="REOBSERVE_REQUIRED", obs_id=obs,
++                                           phase=self.sk_phase.current, measurement_quality=quality,
++                                           failure_type="GROUNDING_AMBIGUOUS",
++                                           detail="nothing matched those words in this picture",
++                                           steps_left=self._left()))
++        if best is None:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, None, "GROUNDING_AMBIGUOUS"))
++            return self._sk_finish(Receipt(action="find_grounded", status="REOBSERVE_REQUIRED", obs_id=obs,
++                                           phase=self.sk_phase.current, measurement_quality=quality,
++                                           failure_type="GROUNDING_AMBIGUOUS",
++                                           detail="every outline is too poor to measure: " + "; ".join(
++                                               f"{r['target_id']}: {r['problem']}" for r in rows[:3]),
++                                           steps_left=self._left()))
++        m, q = best
++        self.sk_phase.note("C1_TARGET_GROUNDED", f"M{m.id} {m.label}")
++        self.sk_fail.note(None)
++        detail = f"best {m.label} M{m.id} centroid {m.centroid}"
++        notes: list = []
++        if ambiguity is not None and ambiguity < SK.AMBIGUOUS_GAP and len(rows) > 1:
++            others = ", ".join(f"{r['target_id']} score {r['score']:.2f} at {r['centroid']}"
++                               for r in rows[1:4])
++            notes.append(f"AMBIGUOUS: the next candidate is within {ambiguity:.2f} of the best; others: {others}. "
++                         "If the best is not the one asked for, say a colour or shape, point at it, or crop")
++        return self._sk_finish(Receipt(action="find_grounded", status="OK", obs_id=obs,
++                                       phase=self.sk_phase.current, target_id=f"M{m.id}",
++                                       measurement_quality=quality, detail=detail, notes=notes,
++                                       steps_left=self._left()))
++
++    def _same_thing(self, thing):
++        """The Thing measured before at the same place with the same size, or None.
++
++        Without this the scene gives every re-measure a new id (T1, T2, T3 ... of the same bowl), and the
++        model - reasonably - goes on measuring to see whether something changed.
++        """
++        if not getattr(thing, "found", False) or thing.center_xyz is None or thing.size is None:
++            return None
++        try:
++            c = np.asarray(thing.center_xyz, float)
++            for other in self.sk_measured:
++                if other.center_xyz is None or other.size is None:
++                    continue
++                d = float(np.linalg.norm(np.asarray(other.center_xyz, float) - c))
++                if d <= 0.02 and float(np.max(np.abs(np.asarray(other.size, float) - np.asarray(thing.size, float)))) <= 0.02:
++                    return other
++        except Exception:  # noqa: BLE001
++            return None
++        return None
++
++    def _measure_verified(self, target, *, cams="auto"):
++        scene = self._need_scene()
++        obs = self._sk_obs_id()
++        thing = scene.measure(target, cams=cams)
++        q = SK.thing_quality(thing)
++        same = self._same_thing(thing)
++        if same is not None:
++            q["same_as"] = f"T{same.id}"
++            notes_same = [f"this is T{same.id}, measured before at the same place and size: no need to measure it "
++                          "again - go on to the grasp"]
++        else:
++            notes_same = []
++            if getattr(thing, "found", False):
++                self.sk_measured.append(thing)
++        problem = SK.thing_problem(q)
++        if problem is not None:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, getattr(thing, "id", None), None,
++                                          "MEASURE_LOW_QUALITY"))
++            return self._sk_finish(Receipt(action="measure_verified", status="REOBSERVE_REQUIRED", obs_id=obs,
++                                           phase=self.sk_phase.current,
++                                           target_id=f"T{thing.id}" if thing.id else None,
++                                           measurement_quality=q, failure_type="MEASURE_LOW_QUALITY",
++                                           detail=problem, steps_left=self._left()))
++        self.sk_phase.note("C2_TARGET_MEASURED", f"T{thing.id} {thing.label}")
++        self.sk_fail.note(None)
++        q["low_precision"] = q["views"] < 2
++        notes = notes_same + SK.thing_notes(q) + list(thing.notes)
++        if thing.warning:
++            notes.append(f"measurement warning: {thing.warning}")
++        return self._sk_finish(Receipt(action="measure_verified", status="OK", obs_id=obs,
++                                       phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                       measurement_quality=q, notes=notes, thing=thing,
++                                       detail=f"center {_p(thing.center)} top {thing.top:.3f} "
++                                              f"size {tuple(round(float(v), 3) for v in thing.size)}",
++                                       steps_left=self._left()))
++
++    # -- motion ------------------------------------------------------------------------------------
++    def _goto_guarded(self, xyz=None, *, by=None, pitch=None, yaw=None, roll=None, grip=None, speed=None,
++                      dry_run=False):
++        obs = self._sk_obs_id()
++        start = self._tcp()
++        target = start[:3, 3].copy() if xyz is None else point_of(xyz)
++        if by is not None:
++            target = target + vector_of(by, "by")
++        requested = tuple(round(float(v), 4) for v in target)
++        sig = SK.signature(self.sk_phase.current, None, requested, "IK_FAIL")
++        self._sk_guard(sig)
++        try:
++            probe = self._goto(requested, pitch=pitch, yaw=yaw, roll=roll, speed=speed, dry_run=True)
++        except CallFailed:
++            raise
++        except Exception as exc:  # noqa: BLE001 - a refusal is a receipt, not a crash
++            self.sk_fail.note(sig)
++            return self._sk_finish(Receipt(action="goto_guarded", status="IK_FAIL", obs_id=obs,
++                                           phase=self.sk_phase.current, requested_pose=requested,
++                                           actual_pose=tuple(round(float(v), 4) for v in start[:3, 3]),
++                                           failure_type="IK_FAIL",
++                                           detail=f"reachability check failed: {exc}",
++                                           steps_left=self._left()))
++        if not probe.reached:
++            self.sk_fail.note(sig)
++            return self._sk_finish(Receipt(action="goto_guarded", status="UNREACHABLE", obs_id=obs,
++                                           phase=self.sk_phase.current, requested_pose=requested,
++                                           actual_pose=tuple(round(float(v), 4) for v in start[:3, 3]),
++                                           failure_type="IK_FAIL", detail=probe.why or "out of reach",
++                                           notes=probe.notes, steps_left=self._left()))
++        if dry_run:
++            self.sk_fail.note(None)
++            return self._sk_finish(Receipt(action="goto_guarded", status="OK", obs_id=obs,
++                                           phase=self.sk_phase.current, requested_pose=requested,
++                                           actual_pose=tuple(round(float(v), 4) for v in start[:3, 3]),
++                                           detail="reachable (dry run, nothing moved)",
++                                           steps_left=self._left()))
++        before = self._sk_keyframe("goto_before")
++        try:
++            move = self._goto(requested, pitch=pitch, yaw=yaw, roll=roll, grip=grip, speed=speed)
++        except CallFailed as exc:
++            status = {"NotExecuted": "UNREACHABLE", "Blocked": "BLOCKED", "Dropped": "SLIPPED"}.get(exc.kind)
++            if status is None:
++                raise
++            failure = {"BLOCKED": "BLOCKED", "SLIPPED": "SLIPPED"}.get(status, "IK_FAIL")
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, requested, failure))
++            after = self._sk_keyframe("goto_after")
++            return self._sk_finish(Receipt(action="goto_guarded", status=status, obs_id=obs,
++                                           phase=self.sk_phase.current, requested_pose=requested,
++                                           actual_pose=tuple(round(float(v), 4) for v in self._tcp()[:3, 3]),
++                                           failure_type=failure, detail=str(exc).splitlines()[0],
++                                           keyframe_ids=before + after, steps_left=self._left()))
++        after = self._sk_keyframe("goto_after")
++        at = tuple(round(float(v), 4) for v in move.at)
++        pose_error = {"mm": round(float(move.err_mm), 1), "deg": round(float(move.err_deg), 1)}
++        if move.blocked:
++            status, failure = "BLOCKED", "BLOCKED"
++        elif not move.reached:
++            status, failure = "POSE_NOT_REACHED", "BLOCKED"
++        else:
++            status, failure = "OK", None
++        self.sk_fail.note(SK.signature(self.sk_phase.current, None, requested, failure))
++        if status == "OK":
++            self.sk_last_pose = at
++            if SK.PHASE_ORDER.get(self.sk_phase.current or "", -1) < SK.PHASE_ORDER["C3_PREGRASP_REACHED"]:
++                self.sk_phase.note("C3_PREGRASP_REACHED", f"at {_p(at)}")
++        return self._sk_finish(Receipt(action="goto_guarded", status=status, obs_id=obs,
++                                       phase=self.sk_phase.current, requested_pose=requested, actual_pose=at,
++                                       pose_error=pose_error, failure_type=failure, notes=move.notes,
++                                       keyframe_ids=before + after, steps_left=self._left()))
++
++    def _grasp_verified(self, target=None, *, pitch=90.0, yaw=None, depth_m=0.015, opening="close", retry=True,
++                        speed=None):
++        """Pre-grasp, descend, close, lift, verify - lean enough for a 220-step budget.
++
++        A descent that stalls on the object's rim gets one corrective descent inside the same attempt
++        (lift 3 cm, aim 1 cm deeper) instead of a whole new approach.  A close that catches nothing, or
++        that slips on the lift, gets one cheap retry: a 1.5 cm sideways shift at the same height.
++        """
++        obs = self._sk_obs_id()
++        scene = self._need_scene()
++        if target is None:
++            raise Refused("grasp_verified: name the object (words, a Thing or a Mask)")
++        thing = scene.measure(target, cams="auto")
++        q = SK.thing_quality(thing)
++        if not thing.found:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, None, "GROUNDING_AMBIGUOUS"))
++            return self._sk_finish(Receipt(action="grasp_verified", status="EMPTY", obs_id=obs,
++                                           phase=self.sk_phase.current, measurement_quality=q,
++                                           failure_type="GROUNDING_AMBIGUOUS",
++                                           detail=f"the object was not found: {thing.why_missing or ''}",
++                                           steps_left=self._left()))
++        q["low_precision"] = q["views"] < 2
++        yaw_g = thing.grip_yaw if yaw is None else yaw
++        keyframes: list = []
++        notes: list = SK.thing_notes(q)
++        steps = 0
++        # the edge profile is measured once, before the hand moves: afterwards the same outline no longer
++        # describes the object, and a second profile swung the descent to the wrong height
++        profile = _rim_profile(thing, scene)
++        retried = False
++        attempts = 0
++        shift = 0.0
++        while True:
++            attempts += 1
++            left = self._left()
++            if left is not None and left < 70:
++                self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, None, "BUDGET"))
++                return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                               phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                               measurement_quality=q, failure_type="BUDGET", steps_used=steps,
++                                               detail=f"only {left} steps left: not enough for a full "
++                                                      "approach, close and lift",
++                                               notes=notes, keyframe_ids=keyframes, steps_left=self._left()))
++            center = np.asarray(thing.center, float)
++            if q.get("low_precision"):
++                aim = _visible_aim(thing, scene)
++                if aim is not None:
++                    center = np.array([float(aim[0]), float(aim[1]), float(center[2])])
++                    notes.append("aimed at the middle of the surface the camera saw (one view only)")
++            top = float(thing.top)
++            aim_z = max(top - float(depth_m), 0.010)
++            x, y = float(center[0]) + shift, float(center[1])
++            # A wide bowl cannot be grasped at its centre: the fingers open to 8 cm, the bowl is 9.5 cm
++            # across, so a centre grasp closes on air inside it (that is every spatial EMPTY).  When the
++            # object is wider than the fingers can straddle, aim at its rim instead, where the wall is
++            # between the pads.
++            grasping_rim = False
++            if thing.size is not None:
++                widest = max(float(thing.size[0]), float(thing.size[1]))
++                stroke = float(self.finger_stroke_m)
++                if widest > 0.75 * stroke:
++                    # the wall is at half the width; one pad goes inside it and one outside, so the grasp
++                    # point belongs on the wall, not capped by the stroke (a 2.8 cm cap put it inside the
++                    # bowl and every close there was on air)
++                    rim_offset = 0.5 * widest - 0.004
++                    direction = 1.0 if shift >= 0 else -1.0
++                    x = float(center[0]) + direction * rim_offset
++                    y = float(center[1]) + direction * 0.0
++                    notes.append(f"the object is {100 * widest:.0f} cm across, wider than the "
++                                 f"{100 * stroke:.0f} cm the fingers open: aiming at its wall "
++                                 f"({100 * rim_offset:.0f} cm from the centre) instead of its centre")
++                    grasping_rim = True
++            hover = max(aim_z + 0.05, top + 0.05)
++
++            # 1. go over the object at the hover height (from wherever the hand is)
++            try:
++                pre = self._goto((x, y, hover), pitch=float(pitch), yaw=yaw_g, grip="open", speed=speed)
++                steps += pre.steps
++            except CallFailed as exc:
++                self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, (x, y, hover), "IK_FAIL"))
++                return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                               phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                               requested_pose=(x, y, hover),
++                                               actual_pose=tuple(round(float(v), 4) for v in self._tcp()[:3, 3]),
++                                               measurement_quality=q, failure_type="IK_FAIL",
++                                               detail=f"approach: {str(exc).splitlines()[0]}",
++                                               keyframe_ids=keyframes, steps_left=self._left()))
++            keyframes += self._sk_keyframe(f"grasp{attempts}_hover")
++            if SK.PHASE_ORDER.get(self.sk_phase.current or "", -1) < SK.PHASE_ORDER["C3_PREGRASP_REACHED"]:
++                self.sk_phase.note("C3_PREGRASP_REACHED", f"over T{thing.id} at {_p((x, y, hover))}")
++
++            # 2. descend once, to a height taken from the measured top *and* the measured rim
++            #
++            # A segmented descent was tried and made grasps worse: with the fingers open the pads come to
++            # rest on the object's top at the first intermediate height, and closing there catches the
++            # lid instead of the body.  What actually helped the single-view case was correcting the aim
++            # height from the rim profile, which is what happens here.
++            if profile.get("ok") and (profile.get("edge_spread_m") or 0) <= 0.05:
++                rim = float(profile["rim_z"])
++                if rim > aim_z + 0.004 and "rim" not in " ".join(notes[-1:]):
++                    notes.append(f"the measured rim is {100 * (rim - top):+.1f} cm from the fitted top: "
++                                 f"aiming {100 * (rim - top):+.1f} cm lower")
++                    aim_z = max(rim - float(depth_m), 0.010)
++            goal = (x, y, aim_z)
++            move = None
++            try:
++                move = self._goto(goal, pitch=float(pitch), yaw=yaw_g, speed=speed)
++            except CallFailed as exc:
++                self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, goal, "BLOCKED"))
++                return self._sk_finish(Receipt(action="grasp_verified", status="BLOCKED", obs_id=obs,
++                                               phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                               requested_pose=goal,
++                                               actual_pose=tuple(round(float(v), 4)
++                                                                 for v in self._tcp()[:3, 3]),
++                                               measurement_quality=q, failure_type="BLOCKED",
++                                               detail=f"descend: {str(exc).splitlines()[0]}",
++                                               keyframe_ids=keyframes, steps_left=self._left()))
++            steps += move.steps
++            if not move.reached:
++                short = float(move.err_mm)
++                if short <= 40.0:
++                    # The pads rest on the rim with the fingers outside the wall: a bowl closed here closes
++                    # on air (every spatial EMPTY in round 3 stopped 17-22 mm short first).  Stepping
++                    # straight down is blocked by the object itself (it only moved 2-3 mm).  What works is
++                    # to come down just beside it: shift toward the bowl's centre by 2 cm and descend.
++                    stopped_at = float(move.at[2])
++                    if grasping_rim:
++                        notes.append(f"the descent stopped {short:.0f} mm short at the wall; closing there")
++                        move.reached = True
++                    else:
++                        notes.append(f"the descent stopped {short:.0f} mm short on the rim; closing from there "
++                                     "closes on air, so coming down 2 cm beside the rim")
++                    moved_in = grasping_rim
++                    for side in (() if grasping_rim else (0.020, -0.020)):
++                        goal2 = (x + side, y, stopped_at - 0.030)
++                        try:
++                            step = self._goto(goal2, pitch=float(pitch), yaw=yaw_g, speed=speed)
++                        except CallFailed as exc:
++                            notes.append(f"  side step {100 * side:+.0f} cm refused: "
++                                         f"{str(exc).splitlines()[0][:50]}")
++                            continue
++                        steps += step.steps
++                        if step.reached or float(step.err_mm) <= 25.0:
++                            notes.append(f"  came down {100 * side:+.0f} cm beside it, to z {step.at[2]:.3f}")
++                            moved_in = True
++                            break
++                        notes.append(f"  side step {100 * side:+.0f} cm stopped {step.err_mm:.0f} mm short")
++                    move.reached = True
++                    if not moved_in:
++                        notes.append("  both side steps failed; closing where it is")
++                else:
++                    notes.append(f"the descent stopped {short:.0f} mm short of the aim")
++            pose_err = {"mm": round(float(move.err_mm), 1), "deg": round(float(move.err_deg), 1)}
++            keyframes += self._sk_keyframe(f"grasp{attempts}_at")
++
++            # 3. close, then lift once
++            try:
++                grip = self._gripper(opening)
++            except CallFailed as exc:
++                notes.append(f"close: {str(exc).splitlines()[0][:60]}")
++                grip = None
++            if grip is not None:
++                steps += grip.steps
++            held_now = bool(self.holding)
++            if held_now:
++                try:
++                    lift = self._goto((x, y, float(aim_z) + 0.10), pitch=float(pitch), yaw=yaw_g, speed=speed)
++                    steps += lift.steps
++                except CallFailed:
++                    pass
++                keyframes += self._sk_keyframe(f"grasp{attempts}_lift")
++                if self.holding:
++                    self.sk_phase.note("C4_OBJECT_HELD", f"T{thing.id}")
++                    self.sk_transport_from = goal
++                    self.sk_held = thing
++                    self.sk_held_size = None if thing.size is None else tuple(float(v) for v in thing.size)
++                    self.sk_fail.note(None)
++                    return self._sk_finish(Receipt(action="grasp_verified", status="HELD", obs_id=obs,
++                                                   phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                                   requested_pose=goal,
++                                                   actual_pose=tuple(round(float(v), 4)
++                                                                     for v in self._tcp()[:3, 3]),
++                                                   pose_error=pose_err,
++                                                   gripper_state=f"holding, "
++                                                                 f"{100 * (grip.width_m if grip else 0):.1f} cm wide",
++                                                   measurement_quality=q, steps_used=steps, notes=notes,
++                                                   keyframe_ids=keyframes, steps_left=self._left()))
++                notes.append("it slipped on the lift")
++                failure, status = "SLIPPED", "SLIPPED"
++            else:
++                notes.append(f"attempt {attempts}: closed empty")
++                failure, status = "EMPTY_GRASP", "EMPTY"
++
++            # 4. one cheap retry: shift 1.5 cm sideways at the same height and close again
++            if not retry or retried:
++                self.sk_fail.note(SK.signature(self.sk_phase.current, thing.id, goal, failure))
++                return self._sk_finish(Receipt(action="grasp_verified", status=status, obs_id=obs,
++                                               phase=self.sk_phase.current, target_id=f"T{thing.id}",
++                                               requested_pose=goal,
++                                               actual_pose=tuple(round(float(v), 4)
++                                                                 for v in self._tcp()[:3, 3]),
++                                               pose_error=pose_err,
++                                               gripper_state=f"closed, "
++                                                             f"{100 * (grip.width_m if grip else 0):.1f} cm wide",
++                                               measurement_quality=q, steps_used=steps,
++                                               failure_type=failure, detail=f"{status.lower()} after one retry"
++                                               if retried else status.lower(),
++                                               notes=notes, keyframe_ids=keyframes,
++                                               steps_left=self._left()))
++            retried = True
++            try:
++                self._gripper("open")
++            except CallFailed:
++                pass
++            shift = 0.015 if shift == 0.0 else -0.015
++            notes.append(f"retrying 1.5 cm {'+' if shift > 0 else '-'}y at the same height")
++            keyframes += self._sk_keyframe(f"grasp{attempts}_retry")
++
++    def _held_offset(self, held):
++        """Where the held object sits relative to the grasp point, right now.
++
++        A bowl grasped near its rim hangs a couple of centimetres off the grasp point; aiming the grasp
++        point at the target's centre then puts the object off centre by exactly that much.  Measuring it
++        in the hand (the scene carries it, so the measurement follows the hand) gives the correction:
++        (dx, dy) is grasp point minus object centre, dz is grasp point minus object bottom.
++        """
++        scene = self.scene
++        if scene is None or held is None:
++            return None
++        try:
++            now = scene.measure(held, cams="auto")
++        except Exception:  # noqa: BLE001
++            return None
++        if not now.found or now.center_xyz is None or now.size is None:
++            return None
++        tcp = self._tcp()[:3, 3]
++        c = np.asarray(now.center, float)
++        bottom = float(c[2]) - 0.5 * float(now.size[2])
++        return (float(tcp[0] - c[0]), float(tcp[1] - c[1]), float(tcp[2] - bottom))
++
++    def _place_verified(self, target=None, *, at=None, opening="open", offset=(0.0, 0.0, 0.06), speed=None,
++                        retreat_m=0.10, correct=True):
++        """Place what is held where the instruction asks, and say how far off it is.
++
++        The destination comes from the instruction when the model names none.  Its geometry is measured
++        (a container's inner bottom, wall height and opening; a surface's top plane and extent), and the
++        release point is computed from that plus the held object's own height, not from the object's
++        centre.  After the release the object is measured again and the error is reported as lateral,
++        vertical and orientation, with inside/on.  One directed correction (a 1-2 cm shift or a release
++        height change) is allowed; the whole approach is never repeated.
++        """
++        obs = self._sk_obs_id()
++        scene = self._need_scene()
++        if not self.holding:
++            return self._sk_finish(Receipt(action="place_verified", status="UNVERIFIED", obs_id=obs,
++                                           phase=self.sk_phase.current, failure_type="PLACE_NOT_VERIFIED",
++                                           detail="nothing is held, so nothing can be placed",
++                                           steps_left=self._left()))
++        keyframes: list = []
++        steps = 0
++        notes: list = []
++        instruction = str(getattr(self, "facts", {}).get("instruction") or "")
++        if not PA.is_placement_task(instruction):
++            self.sk_fail.note(None)
++            return self._sk_finish(Receipt(action="place_verified", status="NOT_A_PLACEMENT", obs_id=obs,
++                                           phase=self.sk_phase.current,
++                                           detail=f"this task is not a placement ({instruction!r}): it opens, "
++                                                  "pushes or inserts. Use the articulation calls, and this "
++                                                  "call is not counted in placement statistics.",
++                                           steps_left=self._left()))
++        aim = PA.parse_instruction(instruction)
++        hint = {"mode": aim["mode"], "destination": aim["destination"], "stack": aim["stack"],
++                "n_objects": aim["n_objects"], "confidence": aim["confidence"],
++                "source": "instruction" if aim["destination"] else "none"}
++        if target is None and at is None and aim["destination"]:
++            target = aim["destination"]
++            notes.append(f"destination taken from the instruction: '{target}' ({aim['mode']})")
++        held = self._held_label() or getattr(self, "sk_held", None)
++        obj_size = (None if held is None or held.size is None else tuple(float(v) for v in held.size)) \
++            or getattr(self, "sk_held_size", None)
++        if held is not None and getattr(self, "sk_held", None) is not None and held is not self.sk_held:
++            # the scene may hand back a different object of the same kind; the one this run grasped is
++            # the reference for "did it land where I put it"
++            held = self.sk_held
++        left = self._left()
++        if left is not None and left < 60:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, None, "BUDGET"))
++            return self._sk_finish(Receipt(action="place_verified", status="UNVERIFIED", obs_id=obs,
++                                           phase=self.sk_phase.current, failure_type="BUDGET",
++                                           detail=f"only {left} steps left: not enough to travel, lower, "
++                                                  "release and look again",
++                                           placement={"hint": hint}, steps_left=self._left()))
++
++        # -- the target and its geometry -----------------------------------------------------------
++        spot = None
++        geom = None
++        if at is not None:
++            spot = point_of(at)
++            hint["source"] = "explicit point"
++        elif target is not None:
++            target_thing = scene.measure(target, cams="auto")
++            if not target_thing.found:
++                return self._sk_finish(Receipt(action="place_verified", status="UNVERIFIED", obs_id=obs,
++                                               phase=self.sk_phase.current,
++                                               failure_type="GROUNDING_AMBIGUOUS",
++                                               detail=f"the destination was not found: "
++                                                      f"{target_thing.why_missing or ''}",
++                                               placement={"hint": hint}, steps_left=self._left()))
++            spot = np.asarray(target_thing.center, float)
++            geom = PA.target_geometry(target_thing, scene, mode=aim["mode"])
++            hint.update({"target_id": f"T{target_thing.id}", "label": target_thing.label,
++                         "source": "measured"})
++            if not geom["ok"]:
++                notes.append(f"target geometry is weak ({geom['why']}); falling back to its centre and top")
++        if spot is None:
++            return self._sk_finish(Receipt(action="place_verified", status="UNVERIFIED", obs_id=obs,
++                                           phase=self.sk_phase.current, failure_type="PLACE_NOT_VERIFIED",
++                                           detail="no destination: the instruction names none and none was given",
++                                           placement={"hint": hint}, steps_left=self._left()))
++        if geom is None or not geom["ok"]:
++            geom = {"mode": aim["mode"], "ok": True, "top_z": float(spot[2]), "top_center": [float(spot[0]), float(spot[1])],
++                    "inner_bottom_z": float(spot[2]), "inner_bottom_center": [float(spot[0]), float(spot[1])],
++                    "opening_xy": [float(spot[0]) - 0.05, float(spot[1]) - 0.05, float(spot[0]) + 0.05,
++                                   float(spot[1]) + 0.05],
++                    "wall_height": 0.0, "tolerance": {"lateral_m": 0.025, "vertical_m": 0.012,
++                                                      "orientation_deg": 25.0}, "heading_deg": None}
++        plan = PA.place_pose(geom, obj_size)
++        if plan["pose"] is None:
++            return self._sk_finish(Receipt(action="place_verified", status="UNVERIFIED", obs_id=obs,
++                                           phase=self.sk_phase.current, failure_type="PLACE_NOT_VERIFIED",
++                                           detail=plan["why"], placement={"hint": hint, "geometry": geom},
++                                           steps_left=self._left()))
++        pose = list(plan["pose"])
++        # a caller-supplied offset still nudges the aim (kept for the model's own small adjustments)
++        pose[0] += float(offset[0])
++        pose[1] += float(offset[1])
++        placement = {"hint": hint, "geometry": geom, "place_pose": list(pose), "tolerance": plan["tolerance"],
++                     "object_height_m": plan.get("object_height_m"), "corrections": []}
++        # the object hangs off the grasp point: put the object, not the fingers, on the target
++        grip_off = self._held_offset(held)
++        if grip_off is not None:
++            pose[0] += grip_off[0]
++            pose[1] += grip_off[1]
++            pose[2] += grip_off[2]
++            placement["grasp_offset"] = [round(v, 4) for v in grip_off]
++            notes.append(f"the object hangs {100 * grip_off[0]:+.1f}/{100 * grip_off[1]:+.1f} cm from the grasp "
++                         f"point and {100 * grip_off[2]:+.1f} cm above the fingertips: aiming the object, "
++                         "not the fingers")
++            placement["place_pose"] = [round(float(v), 4) for v in pose]
++        def do_release(pose_now, label):
++            """Approach, descend, release, retreat.  Returns (status, detail, steps, keyframes, released_at)."""
++            nonlocal steps
++            high = (float(pose_now[0]), float(pose_now[1]), float(pose_now[2]) + 0.06)
++            pre = None
++            tried = []
++            for pitch_try in (90.0, 75.0, 60.0, 45.0):
++                for drop in (0.0, 0.03, 0.06):
++                    candidate = (high[0], high[1], high[2] - drop)
++                    try:
++                        pre = self._goto(candidate, pitch=pitch_try, speed=speed)
++                    except CallFailed as exc:
++                        tried.append(f"pitch {pitch_try:.0f}: {str(exc).splitlines()[0][:50]}")
++                        continue
++                    approach_pitch = pitch_try
++                    break
++                if pre is not None:
++                    break
++            if pre is None:
++                return "BLOCKED", "no reachable approach above the destination; last: " + (
++                    tried[-1] if tried else "n/a"), 0, [], None, None
++            steps += pre.steps
++            kf = self._sk_keyframe(f"{label}_pre")
++            down = None
++            for pitch_try in (approach_pitch, 60.0, 45.0, 30.0):
++                for z_try in (float(pose_now[2]), float(pose_now[2]) + 0.02, float(pose_now[2]) + 0.04):
++                    try:
++                        down = self._goto((float(pose_now[0]), float(pose_now[1]), z_try), pitch=pitch_try,
++                                          speed=speed)
++                    except CallFailed:
++                        continue
++                    steps += down.steps
++                    if z_try > float(pose_now[2]) + 1e-6:
++                        notes.append(f"released {100 * (z_try - float(pose_now[2])):.0f} cm higher than asked: "
++                                     f"that is as low as the arm reaches at pitch {pitch_try:.0f}")
++                    break
++                if down is not None:
++                    break
++            if down is None:
++                return "BLOCKED", "no reachable descent to the destination", steps, kf, None, approach_pitch
++            kf += self._sk_keyframe(f"{label}_low")
++            released_at = tuple(round(float(v), 4) for v in self._tcp()[:3, 3])
++            try:
++                grip = self._gripper(opening)
++            except CallFailed as exc:
++                return "NOT_RELEASED", f"release: {str(exc).splitlines()[0]}", steps, kf, None, approach_pitch
++            steps += grip.steps
++            if grip.holding is True:
++                return ("NOT_RELEASED",
++                        f"the fingers opened but still hold it ({100 * grip.width_m:.1f} cm): it may be caught "
++                        "on a rim", steps, kf, None, approach_pitch)
++            return "RELEASED", "", steps, kf, released_at, approach_pitch
++
++        status, why, add_steps, kf, release_pose, approach_pitch = do_release(pose, "place")
++        keyframes += kf
++        steps = add_steps
++        if status != "RELEASED":
++            failure = "PLACE_NOT_VERIFIED" if status == "NOT_RELEASED" else "BLOCKED"
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, tuple(pose), failure))
++            return self._sk_finish(Receipt(action="place_verified", status=status, obs_id=obs,
++                                           phase=self.sk_phase.current,
++                                           requested_pose=tuple(float(v) for v in pose),
++                                           actual_pose=tuple(round(float(v), 4) for v in self._tcp()[:3, 3]),
++                                           failure_type=failure, detail=why, placement=placement,
++                                           keyframe_ids=keyframes, steps_left=self._left()))
++        self.sk_phase.note("C5_TRANSPORTED", f"released at {_p(pose)}")
++
++        def plausible(candidate, reference_size, reference_centre=None):
++            """Whether a re-measurement can be the object that was put down.
++
++            After the release the words can match the container's own bottom, a shadow, or another
++            object of the same kind - object_t2 was "verified" against a 13 cm tall patch of basket
++            wall.  A candidate has to be about the size of the object measured before the grasp, and
++            near where it was released.
++            """
++            if candidate is None or not getattr(candidate, "found", False) or candidate.center_xyz is None:
++                return False, "not found"
++            if reference_size is not None and candidate.size is not None:
++                diffs = [abs(float(a) - float(b)) for a, b in zip(candidate.size, reference_size)]
++                if max(diffs) > max(0.02, 0.4 * max(float(v) for v in reference_size)):
++                    return False, ("its size does not match the object grasped "
++                                   f"({tuple(round(float(v), 3) for v in candidate.size)} vs "
++                                   f"{tuple(round(float(v), 3) for v in reference_size)})")
++            if reference_centre is not None:
++                away = float(np.linalg.norm(np.asarray(candidate.center, float) - np.asarray(reference_centre, float)))
++                if away > 0.20:
++                    return False, f"it is {100 * away:.0f} cm from where it was released"
++            return True, ""
++
++        def measure_again():
++            """Re-measure the object where it now lies, and compare with the target."""
++            if held is None:
++                return None, {"why": "the object was not measured before the grasp"}
++            try:
++                again = scene.measure(held, cams="auto")
++                # a same-kind object elsewhere can be matched instead; keep it only if it is near the
++                # release point, which is where the object was just let go
++                if again.found and again.center_xyz is not None:
++                    away = float(np.linalg.norm(np.asarray(again.center, float) - np.asarray(release_pose, float)))
++                    if away > 0.18 and held.masks:
++                        cam = next(iter(held.masks))
++                        try:
++                            local = scene.measure((cam, tuple(int(v) for v in np.mean(
++                                np.argwhere(held.masks[cam].pixels), axis=0)[::-1])), cams="auto")
++                        except Exception:  # noqa: BLE001
++                            local = None
++                        if local is not None and local.found and local.center_xyz is not None:
++                            near = float(np.linalg.norm(np.asarray(local.center, float) -
++                                                        np.asarray(release_pose, float)))
++                            if near < away:
++                                again = local
++            except Exception as exc:  # noqa: BLE001
++                return None, {"why": f"re-measure failed ({exc})"}
++            if not again.found or again.center_xyz is None:
++                return None, {"why": "re-measured: not found"}
++            ok, why = plausible(again, obj_size, release_pose)
++            if not ok:
++                # try the place prior: the outline the object had, looked for at the release point
++                local = None
++                if held.masks:
++                    cam = next(iter(held.masks))
++                    try:
++                        px = np.argwhere(held.masks[cam].pixels)
++                        if len(px):
++                            cy, cx = px.mean(axis=0)
++                            local = scene.measure((cam, (int(cx), int(cy))), cams="auto")
++                    except Exception:  # noqa: BLE001
++                        local = None
++                ok2, why2 = plausible(local, obj_size, release_pose)
++                if not ok2:
++                    return None, {"why": f"the re-measurement is not the object: {why}"}
++                again = local
++            err = PA.placement_error(geom, again.center, obj_size, obj_heading=held.grip_yaw)
++            err["obj_center"] = [round(float(v), 4) for v in again.center]
++            err["obj_size"] = None if again.size is None else [round(float(v), 4) for v in again.size]
++            err["measured_after_release"] = True
++            return again, err
++
++        again, err = measure_again()
++        placement["error"] = err
++        verdict, detail = PA.verdict(geom, err)
++        quality = SK.thing_quality(again) if again is not None else {}
++        quality["placement"] = {k: err.get(k) for k in ("lateral_error_m", "vertical_error_m",
++                                                       "orientation_error_deg", "inside_container",
++                                                       "on_surface")}
++
++        # -- one directed correction ---------------------------------------------------------------
++        if verdict != "PLACED" and correct:
++            fix = PA.correction(geom, err)
++            left = self._left()
++            if fix["what"] and left is not None and left >= 38:
++                dx, dy, dz = fix["delta"]
++                placement["corrections"].append({"what": fix["what"], "delta": [round(dx, 4), round(dy, 4),
++                                                                               round(dz, 4)],
++                                                 "before": dict(quality["placement"])})
++                notes.append(f"one directed correction: {fix['what']}")
++                # re-grasp where it lies, shift, and release again - local, not the whole approach
++                try:
++                    self._goto((float(err["obj_center"][0]), float(err["obj_center"][1]),
++                                float(err["obj_center"][2]) + 0.06), speed=speed)
++                    self._gripper("open")
++                    self._goto((float(err["obj_center"][0]), float(err["obj_center"][1]),
++                                float(err["obj_center"][2]) + 0.015), speed=speed)
++                    closed = self._gripper("close")
++                    if closed.holding:
++                        lift = self._goto((float(err["obj_center"][0]), float(err["obj_center"][1]),
++                                           float(err["obj_center"][2]) + 0.06), speed=speed)
++                        steps += lift.steps
++                        pose2 = [float(pose[0]) + dx, float(pose[1]) + dy, float(pose[2]) + dz]
++                        placement["corrected_place_pose"] = [round(v, 4) for v in pose2]
++                        st2, why2, add2, kf2, rel2, _ = do_release(pose2, "place_fix")
++                        keyframes += kf2
++                        steps += add2
++                        if st2 == "RELEASED":
++                            release_pose = rel2
++                            again2, err2 = measure_again()
++                            if err2.get("lateral_error_m") is not None:
++                                err = err2
++                                placement["error"] = err
++                                quality = SK.thing_quality(again2) if again2 is not None else {}
++                                quality["placement"] = {k: err.get(k) for k in
++                                                        ("lateral_error_m", "vertical_error_m",
++                                                         "orientation_error_deg", "inside_container",
++                                                         "on_surface")}
++                                verdict, detail = PA.verdict(geom, err)
++                                placement["corrections"][-1]["after"] = dict(quality["placement"])
++                            else:
++                                notes.append(f"the correction released but could not be re-measured: "
++                                             f"{err2.get('why')}")
++                        else:
++                            notes.append(f"the correction did not complete: {why2}")
++                    else:
++                        notes.append("the correction could not re-grasp it; leaving it where it is")
++                except CallFailed as exc:
++                    notes.append(f"the correction stopped: {str(exc).splitlines()[0][:70]}")
++            elif fix["what"]:
++                notes.append(f"a correction was needed ({fix['what']}) but only {left} steps were left")
++
++        # -- retreat and close out ----------------------------------------------------------------
++        left = self._left()
++        if left is None or left >= 30:
++            for lift, back_xy in ((float(retreat_m), 0.0), (float(retreat_m) * 0.6, 0.06), (0.02, 0.10)):
++                try:
++                    back = self._goto((float(pose[0]) - back_xy, float(pose[1]), float(pose[2]) + lift),
++                                      speed=speed)
++                except CallFailed:
++                    continue
++                steps += back.steps
++                break
++            keyframes += self._sk_keyframe("place_back")
++        if verdict == "PLACED":
++            self.sk_phase.note("C6_PLACEMENT_VERIFIED", _p(pose))
++            self.sk_fail.note(None)
++            key = None if held is None else f"T{held.id}"
++            if key is None:
++                key = f"pose{len(self.sk_placed)}"
++            if key not in self.sk_placed:
++                self.sk_placed.append(key)
++        else:
++            self.sk_fail.note(SK.signature(self.sk_phase.current, None, tuple(pose), "PLACE_NOT_VERIFIED"))
++        self.sk_n_objects = int(aim.get("n_objects") or 1)
++        placement["task"] = {"objects_placed": len(self.sk_placed), "n_objects": self.sk_n_objects,
++                             "placed_ids": list(self.sk_placed),
++                             "complete": len(self.sk_placed) >= self.sk_n_objects}
++        return self._sk_finish(Receipt(action="place_verified", status=verdict, obs_id=obs,
++                                       phase=self.sk_phase.current,
++                                       requested_pose=tuple(float(v) for v in pose),
++                                       actual_pose=release_pose,
++                                       gripper_state="open",
++                                       measurement_quality=quality or None,
++                                       failure_type=None if verdict == "PLACED" else "PLACE_NOT_VERIFIED",
++                                       detail=detail, notes=notes, placement=placement, steps_used=steps,
++                                       keyframe_ids=keyframes, steps_left=self._left()))
++
++    def _near(self, pose, tol: float) -> bool:
++        try:
++            return float(np.linalg.norm(self._tcp()[:3, 3] - np.asarray(pose, float)[:3])) <= tol
++        except Exception:  # noqa: BLE001
++            return False
++
++    # -- small helpers -----------------------------------------------------------------------------
++    def _held_label(self):
++        """The measured Thing the gripper holds: of what the scene thinks is carried, the one nearest the
++        grasp point now (two similar bowls are often both marked as carried)."""
++        scene = self.scene
++        if scene is None:
++            return None
++        carried = getattr(scene, "carried", None) or {}
++        ids = list(carried.keys()) if isinstance(carried, dict) else list(carried)
++        records = getattr(scene, "records", {}) or {}
++        p = self._tcp()[:3, 3]
++        best = None
++        for tid in ids:
++            rec = records.get(tid)
++            if rec is None or rec.thing.center_xyz is None:
++                continue
++            d = float(np.linalg.norm(np.asarray(rec.thing.center_xyz, float) - p))
++            if best is None or d < best[0]:
++                best = (d, rec.thing)
++        return None if best is None else best[1]
+diff --git a/harness/src/rua_harness/runtime/conversation.py b/harness/src/rua_harness/runtime/conversation.py
+index e48bf70..1ccd887 100644
+--- a/harness/src/rua_harness/runtime/conversation.py
++++ b/harness/src/rua_harness/runtime/conversation.py
+@@ -47,7 +47,8 @@ class Picture:
+ 
+ class Conversation:
+     def __init__(self, system: str, *, images_max: int = 90, images_low: int = 60,
+-                 bytes_max: int = 10_000_000, quality: int = 90):
++                 bytes_max: int = 10_000_000, quality: int = 90, text_max_chars: int = 0,
++                 text_low_chars: int = 0, keep_recent_turns: int = 6):
+         self.messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
+         self.images_max = images_max
+         self.images_low = min(images_low, images_max)
+@@ -58,6 +59,14 @@ class Conversation:
+         self._count = 0
+         self.dropped = 0
+         self.thinking_cleared = 0  # thinking blocks left out because pictures before them were dropped
++        #: a prompt budget in characters (0: no budget).  The 32 k-token llama-server refused a 33 k-token
++        #: prompt three runs in a row; pictures were already capped, so the growth was text - tool outputs
++        #: from earlier turns.  Past the budget the oldest tool outputs are folded into one-line
++        #: placeholders, keeping the most recent ``keep_recent_turns`` turns intact.
++        self.text_max_chars = int(text_max_chars)
++        self.text_low_chars = int(text_low_chars or (0.7 * self.text_max_chars))
++        self.keep_recent_turns = int(keep_recent_turns)
++        self.folded = 0  # tool outputs replaced by placeholders so far
+ 
+     # -- building ----------------------------------------------------------------------------------
+     def picture(self, image: np.ndarray, caption: str, *, pinned: bool = False, kind: str = "look") -> Picture:
+@@ -144,6 +153,55 @@ class Conversation:
+         return {"type": "text", "text": f"[picture {pic.number} removed to keep the conversation small; "
+                                         "call look() again for a current one]"}
+ 
++    def text_size(self) -> int:
++        """Characters of text in the conversation as sent (pictures excluded)."""
++        total = 0
++        for message in self.messages:
++            content = message.get("content")
++            if isinstance(content, str):
++                total += len(content)
++            elif isinstance(content, list):
++                for part in content:
++                    if part.get("type") == "text":
++                        total += len(part.get("text") or "")
++            if message.get("role") == "tool":
++                total += 0
++        return total
++
++    def fold_text(self) -> int:
++        """Fold the oldest tool outputs into placeholders until the prompt is under its text budget.
++
++        Only ``tool`` messages are folded: they carry the bulk (cell prints, receipts) and the model can
++        re-run a call to see them again.  The most recent ``keep_recent_turns`` assistant turns and
++        everything after them are left alone, so the current work is never hidden.
++        """
++        if not self.text_max_chars or self.text_size() <= self.text_max_chars:
++            return 0
++        # index of the first message of the recent window
++        turns = 0
++        cut = 0
++        for i in range(len(self.messages) - 1, -1, -1):
++            if self.messages[i].get("role") == "assistant":
++                turns += 1
++                if turns >= self.keep_recent_turns:
++                    cut = i
++                    break
++        folded = 0
++        for i, message in enumerate(self.messages[:cut]):
++            if message.get("role") != "tool":
++                continue
++            text = message.get("content")
++            if not isinstance(text, str) or text.startswith("[folded"):
++                continue
++            first = text.strip().splitlines()[0][:120] if text.strip() else ""
++            message["content"] = (f"[folded: an earlier tool result, {len(text)} chars; it began "
++                                  f"{first!r}. Re-run the call if you need it again.]")
++            folded += 1
++            if self.text_size() <= self.text_low_chars:
++                break
++        self.folded += folded
++        return folded
++
+     def wire(self) -> list[dict[str, Any]]:
+         """The messages as the gateway takes them (without our bookkeeping keys)."""
+         out = []
+diff --git a/harness/src/rua_harness/runtime/episode.py b/harness/src/rua_harness/runtime/episode.py
+index c2d5b3b..07b27e7 100644
+--- a/harness/src/rua_harness/runtime/episode.py
++++ b/harness/src/rua_harness/runtime/episode.py
+@@ -88,6 +88,11 @@ class Settings:
+     images_low: int = 60
+     images_bytes_max: int = 10_000_000
+     jpeg_quality: int = 90
++    #: a prompt budget in characters (0: none); past it the oldest tool outputs are folded.  The 32 k
++    #: llama-server refused 33 k-token prompts, and pictures were already capped, so this bounds text.
++    text_max_chars: int = 0
++    text_low_chars: int = 0
++    keep_recent_turns: int = 6
+     cell_cpu_s: float = 120.0
+     cell_idle_s: float = 150.0
+     cell_total_s: float = 1800.0
+@@ -192,7 +197,9 @@ class Episode:
+         self.tools = session.tools()
+         self.conv = Conversation(cards.system_prompt(session.prompt_folder(), variant=session.prompt_variant()),
+                                  images_max=s.images_max, images_low=s.images_low,
+-                                 bytes_max=s.images_bytes_max, quality=s.jpeg_quality)
++                                 bytes_max=s.images_bytes_max, quality=s.jpeg_quality,
++                                 text_max_chars=s.text_max_chars, text_low_chars=s.text_low_chars,
++                                 keep_recent_turns=s.keep_recent_turns)
+         if s.script:
+             from .script import ScriptGateway
+ 
+@@ -240,6 +247,9 @@ class Episode:
+             if self._agent_seconds() >= s.budget_s or time.monotonic() >= self.deadline:
+                 self.end = "time_limit"
+                 return
++            folded = self.conv.fold_text()
++            if folded:
++                self.rec.event({"kind": "text_folded", "outputs": folded, "chars": self.conv.text_size()})
+             dropped = self.conv.trim()
+             if dropped:
+                 self.rec.event({"kind": "pictures_dropped", "numbers": dropped, "total": self.conv.dropped,

@@ -1,0 +1,694 @@
+{
+ "A": {
+  "n": 10,
+  "success": 0,
+  "phases": {
+   "C0_VALID_CALL": 0,
+   "C1_TARGET_GROUNDED": 0,
+   "C2_TARGET_MEASURED": 0,
+   "C3_PREGRASP_REACHED": 0,
+   "C4_OBJECT_HELD": 0,
+   "C5_TRANSPORTED": 0,
+   "C6_PLACEMENT_VERIFIED": 0,
+   "C7_TASK_SUCCESS": 0
+  },
+  "grasps": 0,
+  "empty_grasps": 0,
+  "empty_rate": null,
+  "blocked": 0,
+  "no_progress": 0,
+  "wall": {
+   "min": 29.4,
+   "median": 56.6,
+   "max": 501.2
+  },
+  "lat_median": 1.48,
+  "lat_p95": 7.13,
+  "tokens": {
+   "prompt": 5287139,
+   "completion": 30560,
+   "cached": 5032714
+  }
+ },
+ "B": {
+  "n": 10,
+  "success": 1,
+  "phases": {
+   "C0_VALID_CALL": 10,
+   "C1_TARGET_GROUNDED": 8,
+   "C2_TARGET_MEASURED": 6,
+   "C3_PREGRASP_REACHED": 9,
+   "C4_OBJECT_HELD": 7,
+   "C5_TRANSPORTED": 6,
+   "C6_PLACEMENT_VERIFIED": 6,
+   "C7_TASK_SUCCESS": 1
+  },
+  "grasps": 12,
+  "empty_grasps": 2,
+  "empty_rate": 0.167,
+  "blocked": 3,
+  "no_progress": 0,
+  "wall": {
+   "min": 21.8,
+   "median": 61.1,
+   "max": 113.1
+  },
+  "lat_median": 1.52,
+  "lat_p95": 8.34,
+  "tokens": {
+   "prompt": 5609390,
+   "completion": 30044,
+   "cached": 5376242
+  }
+ },
+ "A_per_task": {
+  "libero_spatial_t0": {
+   "success": false,
+   "step": 208,
+   "step_limit": 220,
+   "turns": 27,
+   "end": "finish",
+   "wall_s": 44.5,
+   "lat_median": 1.35,
+   "lat_p95": 2.08,
+   "tokens": {
+    "prompt": 359755,
+    "completion": 2408,
+    "cached": 352056
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_spatial_t0_s0-20261216T020202"
+  },
+  "libero_spatial_t1": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 38,
+   "end": "episode_over",
+   "wall_s": 69.9,
+   "lat_median": 1.44,
+   "lat_p95": 2.03,
+   "tokens": {
+    "prompt": 586621,
+    "completion": 2921,
+    "cached": 567795
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_spatial_t1_s0-20261216T150942"
+  },
+  "libero_spatial_t2": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 26,
+   "end": "episode_over",
+   "wall_s": 37.4,
+   "lat_median": 0.91,
+   "lat_p95": 1.86,
+   "tokens": {
+    "prompt": 287409,
+    "completion": 1409,
+    "cached": 275024
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_spatial_t2_s0-20261216T151052"
+  },
+  "libero_object_t0": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 13,
+   "end": "episode_over",
+   "wall_s": 29.4,
+   "lat_median": 1.34,
+   "lat_p95": 7.03,
+   "tokens": {
+    "prompt": 139873,
+    "completion": 1029,
+    "cached": 128301
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_object_t0_s0-20261216T020303"
+  },
+  "libero_object_t1": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 55,
+   "end": "episode_over",
+   "wall_s": 140.5,
+   "lat_median": 1.49,
+   "lat_p95": 7.02,
+   "tokens": {
+    "prompt": 1124287,
+    "completion": 5183,
+    "cached": 1050255
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_object_t1_s0-20261216T151130"
+  },
+  "libero_object_t2": {
+   "success": false,
+   "step": 263,
+   "step_limit": 280,
+   "turns": 23,
+   "end": "finish",
+   "wall_s": 46.2,
+   "lat_median": 1.72,
+   "lat_p95": 2.22,
+   "tokens": {
+    "prompt": 293752,
+    "completion": 2215,
+    "cached": 286489
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_object_t2_s0-20261216T151351"
+  },
+  "libero_goal_t0": {
+   "success": false,
+   "step": 250,
+   "step_limit": 300,
+   "turns": 23,
+   "end": "finish",
+   "wall_s": 41.4,
+   "lat_median": 1.5,
+   "lat_p95": 2.55,
+   "tokens": {
+    "prompt": 320542,
+    "completion": 2206,
+    "cached": 311414
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_goal_t0_s0-20261216T020351"
+  },
+  "libero_goal_t1": {
+   "success": false,
+   "step": 300,
+   "step_limit": 300,
+   "turns": 36,
+   "end": "episode_over",
+   "wall_s": 67.0,
+   "lat_median": 1.46,
+   "lat_p95": 3.49,
+   "tokens": {
+    "prompt": 548893,
+    "completion": 3442,
+    "cached": 530044
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_goal_t1_s0-20261216T151437"
+  },
+  "libero_10_t0": {
+   "success": false,
+   "step": 26,
+   "step_limit": 520,
+   "turns": 51,
+   "end": "gateway_error",
+   "wall_s": 501.2,
+   "lat_median": 1.76,
+   "lat_p95": 7.13,
+   "tokens": {
+    "prompt": 1099225,
+    "completion": 5951,
+    "cached": 1024796
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_10_t0_s0-20261216T151544"
+  },
+  "libero_10_t1": {
+   "success": false,
+   "step": 520,
+   "step_limit": 520,
+   "turns": 33,
+   "end": "episode_over",
+   "wall_s": 72.0,
+   "lat_median": 1.56,
+   "lat_p95": 3.28,
+   "tokens": {
+    "prompt": 526782,
+    "completion": 3796,
+    "cached": 506540
+   },
+   "phases": {},
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_10_t1_s0-20261216T152406"
+  }
+ },
+ "B_per_task": {
+  "libero_spatial_t0": {
+   "success": false,
+   "step": 187,
+   "step_limit": 220,
+   "turns": 16,
+   "end": "finish",
+   "wall_s": 41.7,
+   "lat_median": 1.78,
+   "lat_p95": 7.81,
+   "tokens": {
+    "prompt": 205527,
+    "completion": 2081,
+    "cached": 192083
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": false,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "grasp_verified:HELD": 1,
+    "place_verified:PLACED": 1
+   },
+   "failure_counts": {},
+   "grasps": 1,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 2,
+   "record": "libero_spatial_t0_s0-20261217T005436"
+  },
+  "libero_spatial_t1": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 16,
+   "end": "episode_over",
+   "wall_s": 35.0,
+   "lat_median": 1.48,
+   "lat_p95": 8.34,
+   "tokens": {
+    "prompt": 207607,
+    "completion": 1261,
+    "cached": 193411
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "grasp_verified:HELD": 1,
+    "find_grounded:OK": 1,
+    "place_verified:UNVERIFIED": 1,
+    "place_verified:PLACED": 1
+   },
+   "failure_counts": {
+    "GROUNDING_AMBIGUOUS": 1
+   },
+   "grasps": 1,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 4,
+   "record": "libero_spatial_t1_s0-20261217T005518"
+  },
+  "libero_spatial_t2": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 47,
+   "end": "episode_over",
+   "wall_s": 86.0,
+   "lat_median": 1.47,
+   "lat_p95": 2.69,
+   "tokens": {
+    "prompt": 895826,
+    "completion": 5304,
+    "cached": 871986
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "find_grounded:OK": 1
+   },
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 1,
+   "record": "libero_spatial_t2_s0-20261217T005553"
+  },
+  "libero_object_t0": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 44,
+   "end": "episode_over",
+   "wall_s": 104.1,
+   "lat_median": 1.68,
+   "lat_p95": 3.15,
+   "tokens": {
+    "prompt": 738701,
+    "completion": 4200,
+    "cached": 699800
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "find_grounded:OK": 2,
+    "measure_verified:OK": 4,
+    "grasp_verified:HELD": 1,
+    "place_verified:PLACED": 1,
+    "grasp_verified:BLOCKED": 2
+   },
+   "failure_counts": {
+    "BUDGET": 2
+   },
+   "grasps": 3,
+   "empty_grasps": 0,
+   "blocked": 2,
+   "no_progress": 0,
+   "skill_calls": 10,
+   "record": "libero_object_t0_s0-20261217T005719"
+  },
+  "libero_object_t1": {
+   "success": true,
+   "step": 143,
+   "step_limit": 280,
+   "turns": 12,
+   "end": "episode_over",
+   "wall_s": 28.7,
+   "lat_median": 1.36,
+   "lat_p95": 7.9,
+   "tokens": {
+    "prompt": 145039,
+    "completion": 787,
+    "cached": 132177
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": true
+   },
+   "status_counts": {
+    "find_grounded:REOBSERVE_REQUIRED": 1,
+    "grasp_verified:HELD": 1,
+    "find_grounded:OK": 1,
+    "measure_verified:OK": 1,
+    "place_verified:PLACED": 1
+   },
+   "failure_counts": {
+    "GROUNDING_AMBIGUOUS": 1
+   },
+   "grasps": 1,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 5,
+   "record": "libero_object_t1_s0-20261217T005904"
+  },
+  "libero_object_t2": {
+   "success": false,
+   "step": 240,
+   "step_limit": 280,
+   "turns": 14,
+   "end": "finish",
+   "wall_s": 21.8,
+   "lat_median": 0.96,
+   "lat_p95": 1.93,
+   "tokens": {
+    "prompt": 165845,
+    "completion": 709,
+    "cached": 161410
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "find_grounded:OK": 2,
+    "measure_verified:REOBSERVE_REQUIRED": 1,
+    "measure_verified:OK": 2,
+    "grasp_verified:HELD": 1,
+    "place_verified:PLACED": 1
+   },
+   "failure_counts": {
+    "MEASURE_LOW_QUALITY": 1
+   },
+   "grasps": 1,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 7,
+   "record": "libero_object_t2_s0-20261217T005933"
+  },
+  "libero_goal_t0": {
+   "success": false,
+   "step": 298,
+   "step_limit": 300,
+   "turns": 38,
+   "end": "finish",
+   "wall_s": 73.1,
+   "lat_median": 1.58,
+   "lat_p95": 3.15,
+   "tokens": {
+    "prompt": 737569,
+    "completion": 4780,
+    "cached": 723207
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": false,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {},
+   "failure_counts": {},
+   "grasps": 0,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 0,
+   "record": "libero_goal_t0_s0-20261217T005955"
+  },
+  "libero_goal_t1": {
+   "success": false,
+   "step": 300,
+   "step_limit": 300,
+   "turns": 23,
+   "end": "episode_over",
+   "wall_s": 49.2,
+   "lat_median": 1.55,
+   "lat_p95": 2.66,
+   "tokens": {
+    "prompt": 323382,
+    "completion": 2322,
+    "cached": 307994
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "find_grounded:OK": 2,
+    "measure_verified:OK": 2,
+    "grasp_verified:EMPTY": 1,
+    "grasp_verified:BLOCKED": 1
+   },
+   "failure_counts": {
+    "EMPTY_GRASP": 1,
+    "BUDGET": 1
+   },
+   "grasps": 2,
+   "empty_grasps": 1,
+   "blocked": 1,
+   "no_progress": 0,
+   "skill_calls": 6,
+   "record": "libero_goal_t1_s0-20261217T010108"
+  },
+  "libero_10_t0": {
+   "success": false,
+   "step": 339,
+   "step_limit": 520,
+   "turns": 60,
+   "end": "turn_limit",
+   "wall_s": 113.1,
+   "lat_median": 1.2,
+   "lat_p95": 1.92,
+   "tokens": {
+    "prompt": 1214317,
+    "completion": 4479,
+    "cached": 1159620
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "find_grounded:OK": 3,
+    "measure_verified:OK": 2,
+    "grasp_verified:HELD": 1
+   },
+   "failure_counts": {},
+   "grasps": 1,
+   "empty_grasps": 0,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 6,
+   "record": "libero_10_t0_s0-20261217T010158"
+  },
+  "libero_10_t1": {
+   "success": false,
+   "step": 520,
+   "step_limit": 520,
+   "turns": 50,
+   "end": "episode_over",
+   "wall_s": 105.6,
+   "lat_median": 1.6,
+   "lat_p95": 2.45,
+   "tokens": {
+    "prompt": 975577,
+    "completion": 4121,
+    "cached": 934554
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "status_counts": {
+    "find_grounded:OK": 3,
+    "measure_verified:OK": 9,
+    "grasp_verified:HELD": 1,
+    "place_verified:PLACED": 1,
+    "grasp_verified:EMPTY": 1
+   },
+   "failure_counts": {
+    "EMPTY_GRASP": 1
+   },
+   "grasps": 2,
+   "empty_grasps": 1,
+   "blocked": 0,
+   "no_progress": 0,
+   "skill_calls": 15,
+   "record": "libero_10_t1_s0-20261217T010351"
+  }
+ }
+}

@@ -1,0 +1,888 @@
+{
+ "p1b": {
+  "n": 10,
+  "success": 2,
+  "valid_n": 9,
+  "success_valid": 2,
+  "infra_errors": 1,
+  "phases": {
+   "C0_VALID_CALL": 10,
+   "C1_TARGET_GROUNDED": 8,
+   "C2_TARGET_MEASURED": 5,
+   "C3_PREGRASP_REACHED": 9,
+   "C4_OBJECT_HELD": 6,
+   "C5_TRANSPORTED": 4,
+   "C6_PLACEMENT_VERIFIED": 1,
+   "C7_TASK_SUCCESS": 2
+  },
+  "c6": 1,
+  "c7": 2,
+  "c6_to_c7": 2.0,
+  "lateral": {
+   "n": 3,
+   "median": 0.0186,
+   "max": 0.0572,
+   "p95": 0.0572
+  },
+  "vertical": {
+   "n": 3,
+   "median": 0.0492,
+   "max": 0.1526
+  },
+  "orientation": {
+   "n": 1,
+   "median": 38.3
+  },
+  "grasps": 13,
+  "empty": 6,
+  "empty_rate": 0.462,
+  "corrections": 2,
+  "wall": {
+   "min": 15.5,
+   "median": 25.6,
+   "max": 146.4
+  },
+  "lat_median": 1.26,
+  "lat_p95": 13.33,
+  "tokens": {
+   "prompt": 3740059,
+   "completion": 18496,
+   "cached": 3594150
+  }
+ },
+ "p1": {
+  "n": 10,
+  "success": 1,
+  "valid_n": 10,
+  "success_valid": 1,
+  "infra_errors": 0,
+  "phases": {
+   "C0_VALID_CALL": 10,
+   "C1_TARGET_GROUNDED": 8,
+   "C2_TARGET_MEASURED": 6,
+   "C3_PREGRASP_REACHED": 0,
+   "C4_OBJECT_HELD": 7,
+   "C5_TRANSPORTED": 6,
+   "C6_PLACEMENT_VERIFIED": 6,
+   "C7_TASK_SUCCESS": 1
+  },
+  "c6": 6,
+  "c7": 1,
+  "c6_to_c7": 0.167,
+  "lateral": {
+   "n": 0,
+   "median": null,
+   "max": null,
+   "p95": null
+  },
+  "vertical": {
+   "n": 0,
+   "median": null,
+   "max": null
+  },
+  "orientation": {
+   "n": 0,
+   "median": null
+  },
+  "grasps": 12,
+  "empty": 2,
+  "empty_rate": 0.167,
+  "corrections": 0,
+  "wall": {
+   "min": 21.8,
+   "median": 61.1,
+   "max": 113.1
+  },
+  "lat_median": 1.52,
+  "lat_p95": 8.34,
+  "tokens": {
+   "prompt": 5609390,
+   "completion": 30044,
+   "cached": 5376242
+  }
+ },
+ "p1b_per_task": {
+  "libero_spatial_t0": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 13,
+   "end": "episode_over",
+   "wall_s": 22.8,
+   "lat_median": 1.06,
+   "lat_p95": 2.54,
+   "tokens": {
+    "prompt": 153438,
+    "completion": 880,
+    "cached": 149576
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 1,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_spatial_t0_s0-20261217T020321"
+  },
+  "libero_spatial_t1": {
+   "success": true,
+   "step": 209,
+   "step_limit": 220,
+   "turns": 7,
+   "end": "episode_over",
+   "wall_s": 15.5,
+   "lat_median": 1.16,
+   "lat_p95": 2.37,
+   "tokens": {
+    "prompt": 77280,
+    "completion": 484,
+    "cached": 74806
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": true
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 1,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "UNVERIFIED"
+   ],
+   "infra": [],
+   "record": "libero_spatial_t1_s0-20261217T020344"
+  },
+  "libero_spatial_t2": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 11,
+   "end": "episode_over",
+   "wall_s": 20.8,
+   "lat_median": 1.08,
+   "lat_p95": 1.95,
+   "tokens": {
+    "prompt": 131922,
+    "completion": 771,
+    "cached": 127967
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": false,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 1,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "UNVERIFIED"
+   ],
+   "infra": [],
+   "record": "libero_spatial_t2_s0-20261217T020400"
+  },
+  "libero_object_t0": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 12,
+   "end": "episode_over",
+   "wall_s": 18.9,
+   "lat_median": 0.84,
+   "lat_p95": 1.99,
+   "tokens": {
+    "prompt": 139830,
+    "completion": 565,
+    "cached": 136416
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 2,
+   "empty": 1,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_object_t0_s0-20261217T020421"
+  },
+  "libero_object_t1": {
+   "success": false,
+   "step": 245,
+   "step_limit": 280,
+   "turns": 60,
+   "end": "finish",
+   "wall_s": 146.4,
+   "lat_median": 1.38,
+   "lat_p95": 13.33,
+   "tokens": {
+    "prompt": 1066601,
+    "completion": 3404,
+    "cached": 998111
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 2,
+   "empty": 1,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 1,
+   "corrections": 1,
+   "lateral": [
+    0.0572
+   ],
+   "vertical": [
+    -0.1143
+   ],
+   "orientation": [
+    38.3
+   ],
+   "place_verdicts": [
+    "DROPPED_OUTSIDE"
+   ],
+   "infra": [],
+   "record": "libero_object_t1_s0-20261217T020440"
+  },
+  "libero_object_t2": {
+   "success": true,
+   "step": 138,
+   "step_limit": 280,
+   "turns": 10,
+   "end": "episode_over",
+   "wall_s": 20.1,
+   "lat_median": 1.36,
+   "lat_p95": 2.16,
+   "tokens": {
+    "prompt": 114302,
+    "completion": 842,
+    "cached": 111550
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": true
+   },
+   "grasps": 2,
+   "empty": 1,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 1,
+   "corrections": 1,
+   "lateral": [
+    0.0129
+   ],
+   "vertical": [
+    0.1526
+   ],
+   "orientation": [],
+   "place_verdicts": [
+    "DROPPED_OUTSIDE"
+   ],
+   "infra": [],
+   "record": "libero_object_t2_s0-20261217T020707"
+  },
+  "libero_goal_t0": {
+   "success": false,
+   "step": 134,
+   "step_limit": 300,
+   "turns": 32,
+   "end": "gateway_error",
+   "wall_s": 71.4,
+   "lat_median": 1.84,
+   "lat_p95": 3.6,
+   "tokens": {
+    "prompt": 686634,
+    "completion": 5541,
+    "cached": 668506
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": false,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 0,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [
+    "the gateway refused the request: 400 {\"error\": {\"code\": 400, \"message\": \"request (32951 tokens) exceeds the available co"
+   ],
+   "record": "libero_goal_t0_s0-20261217T020727"
+  },
+  "libero_goal_t1": {
+   "success": false,
+   "step": 300,
+   "step_limit": 300,
+   "turns": 20,
+   "end": "episode_over",
+   "wall_s": 28.5,
+   "lat_median": 0.95,
+   "lat_p95": 1.65,
+   "tokens": {
+    "prompt": 250452,
+    "completion": 1173,
+    "cached": 245522
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 1,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_goal_t1_s0-20261217T020839"
+  },
+  "libero_10_t0": {
+   "success": false,
+   "step": 519,
+   "step_limit": 520,
+   "turns": 18,
+   "end": "finish",
+   "wall_s": 38.1,
+   "lat_median": 1.36,
+   "lat_p95": 7.8,
+   "tokens": {
+    "prompt": 242913,
+    "completion": 1137,
+    "cached": 227700
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 2,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 1,
+   "place_calls": 2,
+   "corrections": 0,
+   "lateral": [
+    0.0186
+   ],
+   "vertical": [
+    0.0492
+   ],
+   "orientation": [],
+   "place_verdicts": [
+    "PLACED",
+    "UNVERIFIED"
+   ],
+   "infra": [],
+   "record": "libero_10_t0_s0-20261217T020907"
+  },
+  "libero_10_t1": {
+   "success": false,
+   "step": 520,
+   "step_limit": 520,
+   "turns": 47,
+   "end": "episode_over",
+   "wall_s": 78.9,
+   "lat_median": 1.41,
+   "lat_p95": 2.32,
+   "tokens": {
+    "prompt": 876687,
+    "completion": 3699,
+    "cached": 853996
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": true,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 1,
+   "blocked": 3,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_10_t1_s0-20261217T020946"
+  }
+ },
+ "p1_per_task": {
+  "libero_spatial_t0": {
+   "success": false,
+   "step": 187,
+   "step_limit": 220,
+   "turns": 16,
+   "end": "finish",
+   "wall_s": 41.7,
+   "lat_median": 1.78,
+   "lat_p95": 7.81,
+   "tokens": {
+    "prompt": 205527,
+    "completion": 2081,
+    "cached": 192083
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": false,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 1,
+   "place_calls": 1,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "PLACED"
+   ],
+   "infra": [],
+   "record": "libero_spatial_t0_s0-20261217T005436"
+  },
+  "libero_spatial_t1": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 16,
+   "end": "episode_over",
+   "wall_s": 35.0,
+   "lat_median": 1.48,
+   "lat_p95": 8.34,
+   "tokens": {
+    "prompt": 207607,
+    "completion": 1261,
+    "cached": 193411
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 1,
+   "place_calls": 2,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "UNVERIFIED",
+    "PLACED"
+   ],
+   "infra": [],
+   "record": "libero_spatial_t1_s0-20261217T005518"
+  },
+  "libero_spatial_t2": {
+   "success": false,
+   "step": 220,
+   "step_limit": 220,
+   "turns": 47,
+   "end": "episode_over",
+   "wall_s": 86.0,
+   "lat_median": 1.47,
+   "lat_p95": 2.69,
+   "tokens": {
+    "prompt": 895826,
+    "completion": 5304,
+    "cached": 871986
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 0,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_spatial_t2_s0-20261217T005553"
+  },
+  "libero_object_t0": {
+   "success": false,
+   "step": 280,
+   "step_limit": 280,
+   "turns": 44,
+   "end": "episode_over",
+   "wall_s": 104.1,
+   "lat_median": 1.68,
+   "lat_p95": 3.15,
+   "tokens": {
+    "prompt": 738701,
+    "completion": 4200,
+    "cached": 699800
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 3,
+   "empty": 0,
+   "blocked": 2,
+   "placed_status": 1,
+   "place_calls": 1,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "PLACED"
+   ],
+   "infra": [],
+   "record": "libero_object_t0_s0-20261217T005719"
+  },
+  "libero_object_t1": {
+   "success": true,
+   "step": 143,
+   "step_limit": 280,
+   "turns": 12,
+   "end": "episode_over",
+   "wall_s": 28.7,
+   "lat_median": 1.36,
+   "lat_p95": 7.9,
+   "tokens": {
+    "prompt": 145039,
+    "completion": 787,
+    "cached": 132177
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": true
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 1,
+   "place_calls": 1,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "PLACED"
+   ],
+   "infra": [],
+   "record": "libero_object_t1_s0-20261217T005904"
+  },
+  "libero_object_t2": {
+   "success": false,
+   "step": 240,
+   "step_limit": 280,
+   "turns": 14,
+   "end": "finish",
+   "wall_s": 21.8,
+   "lat_median": 0.96,
+   "lat_p95": 1.93,
+   "tokens": {
+    "prompt": 165845,
+    "completion": 709,
+    "cached": 161410
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 1,
+   "place_calls": 1,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "PLACED"
+   ],
+   "infra": [],
+   "record": "libero_object_t2_s0-20261217T005933"
+  },
+  "libero_goal_t0": {
+   "success": false,
+   "step": 298,
+   "step_limit": 300,
+   "turns": 38,
+   "end": "finish",
+   "wall_s": 73.1,
+   "lat_median": 1.58,
+   "lat_p95": 3.15,
+   "tokens": {
+    "prompt": 737569,
+    "completion": 4780,
+    "cached": 723207
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": false,
+    "C2_TARGET_MEASURED": false,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 0,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_goal_t0_s0-20261217T005955"
+  },
+  "libero_goal_t1": {
+   "success": false,
+   "step": 300,
+   "step_limit": 300,
+   "turns": 23,
+   "end": "episode_over",
+   "wall_s": 49.2,
+   "lat_median": 1.55,
+   "lat_p95": 2.66,
+   "tokens": {
+    "prompt": 323382,
+    "completion": 2322,
+    "cached": 307994
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": false,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 2,
+   "empty": 1,
+   "blocked": 1,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_goal_t1_s0-20261217T010108"
+  },
+  "libero_10_t0": {
+   "success": false,
+   "step": 339,
+   "step_limit": 520,
+   "turns": 60,
+   "end": "turn_limit",
+   "wall_s": 113.1,
+   "lat_median": 1.2,
+   "lat_p95": 1.92,
+   "tokens": {
+    "prompt": 1214317,
+    "completion": 4479,
+    "cached": 1159620
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": false,
+    "C6_PLACEMENT_VERIFIED": false,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 1,
+   "empty": 0,
+   "blocked": 0,
+   "placed_status": 0,
+   "place_calls": 0,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [],
+   "infra": [],
+   "record": "libero_10_t0_s0-20261217T010158"
+  },
+  "libero_10_t1": {
+   "success": false,
+   "step": 520,
+   "step_limit": 520,
+   "turns": 50,
+   "end": "episode_over",
+   "wall_s": 105.6,
+   "lat_median": 1.6,
+   "lat_p95": 2.45,
+   "tokens": {
+    "prompt": 975577,
+    "completion": 4121,
+    "cached": 934554
+   },
+   "phases": {
+    "C0_VALID_CALL": true,
+    "C1_TARGET_GROUNDED": true,
+    "C2_TARGET_MEASURED": true,
+    "C3_PREGRASP_REACHED": false,
+    "C4_OBJECT_HELD": true,
+    "C5_TRANSPORTED": true,
+    "C6_PLACEMENT_VERIFIED": true,
+    "C7_TASK_SUCCESS": false
+   },
+   "grasps": 2,
+   "empty": 1,
+   "blocked": 0,
+   "placed_status": 1,
+   "place_calls": 1,
+   "corrections": 0,
+   "lateral": [],
+   "vertical": [],
+   "orientation": [],
+   "place_verdicts": [
+    "PLACED"
+   ],
+   "infra": [],
+   "record": "libero_10_t1_s0-20261217T010351"
+  }
+ }
+}
