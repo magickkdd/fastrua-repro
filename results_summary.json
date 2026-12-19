@@ -1,0 +1,93 @@
+{
+  "version": "p1d-v33-articulation-first-gate",
+  "phase": "p1d_v50_targeted_action_gate_probe",
+  "seed0": {
+    "valid_n": 10,
+    "success_n": 2,
+    "tasks": {
+      "libero_spatial_t0": {
+        "success": false,
+        "end": "finish",
+        "step": 178,
+        "turns": 23
+      },
+      "libero_spatial_t1": {
+        "success": true,
+        "end": "episode_over",
+        "step": 138,
+        "turns": 6
+      },
+      "libero_spatial_t2": {
+        "success": false,
+        "end": "finish",
+        "step": 186,
+        "turns": 18
+      },
+      "libero_object_t0": {
+        "success": false,
+        "end": "episode_over",
+        "step": 280,
+        "turns": 9
+      },
+      "libero_object_t1": {
+        "success": false,
+        "end": "episode_over",
+        "step": 280,
+        "turns": 14
+      },
+      "libero_object_t2": {
+        "success": false,
+        "end": "episode_over",
+        "step": 280,
+        "turns": 16
+      },
+      "libero_goal_t0": {
+        "success": false,
+        "end": "finish",
+        "step": 297,
+        "turns": 27
+      },
+      "libero_goal_t1": {
+        "success": true,
+        "end": "episode_over",
+        "step": 127,
+        "turns": 7
+      },
+      "libero_10_t0": {
+        "success": false,
+        "end": "finish",
+        "step": 508,
+        "turns": 36
+      },
+      "libero_10_t1": {
+        "success": false,
+        "end": "turn_limit",
+        "step": 18,
+        "turns": 60
+      }
+    }
+  },
+  "all_versions": [
+    "p1d-v0-default-off",
+    "p1d-v1-rgbd-candidates",
+    "p1d-v2-point-target-lift-tracking",
+    "p1d-v3-support-center-aim",
+    "p1d-v4-joint-limit-filter",
+    "p1d-v5-prompt-macro-first",
+    "p1d-v6-typed-transfer-destination-semantics",
+    "p1d-v7-ambiguous-instance-grounding",
+    "p1d-v8-vertical-grasp-offset",
+    "p1d-v9-release-reach-validation",
+    "p1d-v15-release-height-priority",
+    "p1d-v21-high-container-route",
+    "p1d-v24-no-progress-action-gate",
+    "p1d-v37-center-candidate-contact-recovery",
+    "p1d-v38-container-route-geometry-scope",
+    "p1d-v50-verified-placement-action-gate",
+    "p1d-v51-skill-completion-gate",
+    "p1d-v52-placed-count-gate",
+    "p1d-v53-verdict-from-complete",
+    "p1d-v54-pick-place-success-gate"
+  ],
+  "total_iterations": 20
+}
