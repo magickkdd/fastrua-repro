@@ -1,0 +1,50 @@
+[
+  {
+    "name": "demo1_success_final_spatial_t0_s1",
+    "key": [
+      "final",
+      "libero_spatial_t0",
+      1
+    ],
+    "frames": 14,
+    "video": "work/p1d/20261219T004757+0800/demos/demo1_success_final_spatial_t0_s1.mp4",
+    "caption": "libero_spatial_t0 seed 1 | final P1D v64 (improved harness) | SUCCESS | steps 128 turns 9 | recorded replay: keyframes only",
+    "result_json": "/media/ubuntu/\u65b0\u52a0\u53771/czx-data/fastrua-p1d/20261219T004757+0800/runs/expanded_eval/final/libero_spatial_t0_s1/attempt-01/libero_spatial_t0_s1-20261219T175130/result.json"
+  },
+  {
+    "name": "demo2_success_final_goal_t2_s2",
+    "key": [
+      "final",
+      "libero_goal_t2",
+      2
+    ],
+    "frames": 16,
+    "video": "work/p1d/20261219T004757+0800/demos/demo2_success_final_goal_t2_s2.mp4",
+    "caption": "libero_goal_t2 seed 2 | final P1D v64 (improved harness) | SUCCESS | steps 168 turns 13 | recorded replay: keyframes only",
+    "result_json": "/media/ubuntu/\u65b0\u52a0\u53771/czx-data/fastrua-p1d/20261219T004757+0800/runs/expanded_eval/final/libero_goal_t2_s2/attempt-01/libero_goal_t2_s2-20261219T184615/result.json"
+  },
+  {
+    "name": "demo4_same_task_baseline_spatial_t0_s1",
+    "key": [
+      "baseline",
+      "libero_spatial_t0",
+      1
+    ],
+    "frames": 16,
+    "video": "work/p1d/20261219T004757+0800/demos/demo4_same_task_baseline_spatial_t0_s1.mp4",
+    "caption": "libero_spatial_t0 seed 1 | baseline P1D off (original harness) | FAILURE | steps 220 turns 13 | recorded replay: keyframes only",
+    "result_json": "/media/ubuntu/\u65b0\u52a0\u53771/czx-data/fastrua-p1d/20261219T004757+0800/runs/expanded_eval/baseline/libero_spatial_t0_s1/attempt-01/libero_spatial_t0_s1-20261219T194835/result.json"
+  },
+  {
+    "name": "demo3_failure_empty_grasp",
+    "key": [
+      "baseline",
+      "libero_spatial_t1",
+      2
+    ],
+    "frames": 18,
+    "video": "work/p1d/20261219T004757+0800/demos/demo3_failure_empty_grasp.mp4",
+    "caption": "libero_spatial_t1 seed 2 | baseline P1D off (original harness) | FAILURE (empty grasp) | steps 220 turns 24 | recorded replay: keyframes only",
+    "result_json": "/media/ubuntu/\u65b0\u52a0\u53771/czx-data/fastrua-p1d/20261219T004757+0800/runs/expanded_eval/baseline/libero_spatial_t1_s2/attempt-01/libero_spatial_t1_s2-20261219T195019/result.json"
+  }
+]

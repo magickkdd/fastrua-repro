@@ -1,0 +1,44 @@
+{
+  "baseline": {
+    "success": 12,
+    "n": 45,
+    "valid": 45,
+    "wall_s": 3619.0,
+    "steps": 11107,
+    "by_suite": {
+      "libero_spatial": {
+        "success": 2,
+        "n": 15
+      },
+      "libero_object": {
+        "success": 7,
+        "n": 15
+      },
+      "libero_goal": {
+        "success": 3,
+        "n": 15
+      }
+    }
+  },
+  "final": {
+    "success": 22,
+    "n": 45,
+    "valid": 45,
+    "wall_s": 4053.4,
+    "steps": 9606,
+    "by_suite": {
+      "libero_spatial": {
+        "success": 7,
+        "n": 15
+      },
+      "libero_object": {
+        "success": 9,
+        "n": 15
+      },
+      "libero_goal": {
+        "success": 6,
+        "n": 15
+      }
+    }
+  }
+}
